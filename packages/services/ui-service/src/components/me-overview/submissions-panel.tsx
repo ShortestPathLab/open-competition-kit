@@ -7,7 +7,17 @@ import { PanelEmpty, PreviewPanel } from "./preview-panel";
 /** One more than the enrolments panel: these rows are a third of the height. */
 const PREVIEW_COUNT = 5;
 
-export function SubmissionsPanel({ submissions }: { submissions: UserSubmissionSummary[] }) {
+export function SubmissionsPanel({
+  submissions,
+  showTrack = true,
+  showCompetition = true,
+}: {
+  submissions: UserSubmissionSummary[];
+  /** Off when the deployment has one track, which would head every card the same. */
+  showTrack?: boolean;
+  /** Off when the deployment has one competition. */
+  showCompetition?: boolean;
+}) {
   return (
     <PreviewPanel
       title="Submissions"
@@ -38,9 +48,19 @@ export function SubmissionsPanel({ submissions }: { submissions: UserSubmissionS
                 params={{ submissionId: submission.id }}
                 className="block rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/40"
               >
-                <p className="font-semibold">{submission.trackName}</p>
-                <p className="text-sm text-muted-foreground">{submission.competitionName}</p>
-                <p className="mt-2 text-xs text-muted-foreground">Submission {submission.number}</p>
+                {showTrack ? (
+                  <>
+                    <p className="font-semibold">{submission.trackName}</p>
+                    {showCompetition ? (
+                      <p className="text-sm text-muted-foreground">{submission.competitionName}</p>
+                    ) : null}
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Submission {submission.number}
+                    </p>
+                  </>
+                ) : (
+                  <p className="font-semibold">Submission {submission.number}</p>
+                )}
               </Link>
             ))}
         </div>

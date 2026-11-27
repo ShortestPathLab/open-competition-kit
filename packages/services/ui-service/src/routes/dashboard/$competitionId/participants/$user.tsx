@@ -62,6 +62,13 @@ function ParticipantDetailPage() {
 
   const runs = participant.submissions.reduce((total, row) => total + row.runs, 0);
   const lastSubmittedAt = participant.submissions[0]?.submittedAt ?? null;
+  // A one-track competition gives this person one row at most, so its date
+  // goes in the header instead of a one-row Tracks panel. A participant with no
+  // enrolment keeps the panel, since its explanation is the useful part.
+  const soleTrack =
+    participant.competitionTrackCount === 1 && participant.tracks.length === 1
+      ? participant.tracks[0]
+      : undefined;
 
   return (
     <>
@@ -77,7 +84,18 @@ function ParticipantDetailPage() {
         }
         meta={
           <HeaderStats>
-            <Stat label="Tracks entered" value={participant.tracks.length} />
+            {soleTrack ? (
+              <Stat
+                label="Entered (UTC)"
+                value={
+                  <span className="font-sans text-base">
+                    {formatDay(soleTrack.enrolledAt, "Unknown")}
+                  </span>
+                }
+              />
+            ) : (
+              <Stat label="Tracks entered" value={participant.tracks.length} />
+            )}
             <Stat label="Submissions" value={participant.submissions.length} />
             <Stat label="Runs" value={runs} />
             <Stat
@@ -93,34 +111,39 @@ function ParticipantDetailPage() {
       />
 
       <PageBody className="flex flex-col gap-6">
-        <Panel>
-          <PanelHeader>
-            <PanelTitle>Tracks</PanelTitle>
-            <span className="font-mono text-xs text-muted-foreground tabular-nums">
-              Joined {formatDay(participant.joinedAt, "at an unknown time")}
-            </span>
-          </PanelHeader>
-          {participant.tracks.length ? (
-            <div className="divide-y divide-border">
-              {participant.tracks.map((track) => (
-                <div key={track.id} className="flex items-baseline justify-between gap-4 px-5 py-3">
-                  <span className="text-sm font-medium">{track.name}</span>
-                  <span className="text-sm text-muted-foreground">
-                    Entered {formatDay(track.enrolledAt, "at an unknown time")}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <PanelBody className="text-sm text-muted-foreground">
-              {/* An enrolment row can outlive the track it names, and a
+        {soleTrack ? null : (
+          <Panel>
+            <PanelHeader>
+              <PanelTitle>Tracks</PanelTitle>
+              <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                Joined {formatDay(participant.joinedAt, "at an unknown time")}
+              </span>
+            </PanelHeader>
+            {participant.tracks.length ? (
+              <div className="divide-y divide-border">
+                {participant.tracks.map((track) => (
+                  <div
+                    key={track.id}
+                    className="flex items-baseline justify-between gap-4 px-5 py-3"
+                  >
+                    <span className="text-sm font-medium">{track.name}</span>
+                    <span className="text-sm text-muted-foreground">
+                      Entered {formatDay(track.enrolledAt, "at an unknown time")}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <PanelBody className="text-sm text-muted-foreground">
+                {/* An enrolment row can outlive the track it names, and a
                   submission is enough to put somebody on the participants list,
                   so this state is reachable and worth explaining. */}
-              This person has submitted here but holds no current enrolment. Their track may have
-              been removed from the config.
-            </PanelBody>
-          )}
-        </Panel>
+                This person has submitted here but holds no current enrolment. Their track may have
+                been removed from the config.
+              </PanelBody>
+            )}
+          </Panel>
+        )}
 
         <SubmissionList
           competitionId={competitionId}

@@ -1,12 +1,12 @@
+import { BrowseCompetitionsButton } from "@/components/browse-competitions-button";
 import { MePageHeader } from "@/components/me-page-header";
 import { HeaderStats, PageBody } from "@/components/page-header-band";
 import { Stat } from "@/components/stat-strip";
 import { SubmissionBrowser } from "@/components/submission-browser";
-import { Button } from "@/components/ui/button";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { authClient } from "@/lib/auth-client";
+import { useSingleEntity } from "@/lib/competition-fn";
 import { useUserSubmissionOutcomes, useUserSubmissions } from "@/lib/submission-fn";
 import { describeJobStatus } from "@/lib/submission-readout";
 
@@ -24,6 +24,7 @@ function MeSubmissionsPage() {
   const { data: outcomes, isLoading: outcomesLoading } = useUserSubmissionOutcomes(
     session?.user?.id,
   );
+  const { competition, oneTrack } = useSingleEntity();
 
   const stats = useMemo(() => {
     const tones = submissions.map(
@@ -42,18 +43,19 @@ function MeSubmissionsPage() {
     <>
       <MePageHeader
         title="Submissions"
-        description="Every submission you have made across competitions and tracks, newest first."
-        actions={
-          <Button size="lg" className="h-10 px-5" render={<Link to="/competitions" />}>
-            Browse competitions
-            <ArrowRight />
-          </Button>
+        description={
+          oneTrack
+            ? "Every submission you have made, newest first."
+            : competition
+              ? "Every submission you have made across tracks, newest first."
+              : "Every submission you have made across competitions and tracks, newest first."
         }
+        actions={<BrowseCompetitionsButton />}
         meta={
           session?.user && submissions.length > 0 ? (
             <HeaderStats>
               <Stat label="Submissions" value={stats.total} />
-              <Stat label="Tracks" value={stats.tracks} />
+              {oneTrack ? null : <Stat label="Tracks" value={stats.tracks} />}
               {/* Both counts wait on the outcomes query, so they stay out of the
                   strip until it has answered rather than reading as zero. */}
               {outcomes ? (
@@ -75,6 +77,7 @@ function MeSubmissionsPage() {
           isLoading={submissionsLoading}
           outcomes={outcomes}
           outcomesLoading={outcomesLoading}
+          showTrack={!oneTrack}
         />
       </PageBody>
     </>

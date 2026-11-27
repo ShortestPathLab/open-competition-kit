@@ -43,8 +43,10 @@ export function useMeOverview() {
   return {
     signedIn,
     loading: sessionLoading || (signedIn && (enrolmentsLoading || submissionsLoading)),
+    userId: session?.user?.id,
     enrolments,
     submissions,
+    reports,
     stats,
   };
 }

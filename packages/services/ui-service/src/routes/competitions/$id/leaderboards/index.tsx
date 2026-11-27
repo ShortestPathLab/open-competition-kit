@@ -87,10 +87,12 @@ function LeaderboardsPage() {
       <CompetitionPageHeader
         competitionId={id}
         competitionName={competition?.name}
-        title="Leaderboards"
+        // With one board, the title is singular and the count is dropped. The
+        // board keeps its own heading and anchor below.
+        title={leaderboards.length === 1 ? "Leaderboard" : "Leaderboards"}
         description="Public standings, rebuilt from every submission that has been scored."
         meta={
-          leaderboards.length ? (
+          leaderboards.length > 1 ? (
             <HeaderStats>
               <Stat label="Boards" value={leaderboards.length} />
             </HeaderStats>

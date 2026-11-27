@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { SignInButton } from "@/components/sign-in-button";
 import {
   Empty,
   EmptyContent,
@@ -7,7 +7,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Link } from "@tanstack/react-router";
 import { Lock } from "lucide-react";
 
 export function SignedOut() {
@@ -21,9 +20,7 @@ export function SignedOut() {
         <EmptyDescription>Your competition activity is connected to your account.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Button size="lg" className="h-10 px-5" render={<Link to="/sign-in" />}>
-          Sign in
-        </Button>
+        <SignInButton size="lg" className="h-10 px-5" />
       </EmptyContent>
     </Empty>
   );

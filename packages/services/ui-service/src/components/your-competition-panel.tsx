@@ -1,3 +1,4 @@
+import { SignInButton } from "@/components/sign-in-button";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -41,6 +42,7 @@ export function YourCompetitionPanel({
   isLoading,
   name,
   enrolledTrackIds,
+  soleTrackId,
   submissionCount,
   standings,
 }: {
@@ -50,6 +52,12 @@ export function YourCompetitionPanel({
   name?: string;
   /** Tracks in *this* competition the reader has entered. */
   enrolledTrackIds: string[];
+  /**
+   * The competition's track, when it has exactly one. Entering then means
+   * enrolling in that track, so the panel links straight to the enrol page
+   * instead of a list of one.
+   */
+  soleTrackId?: string;
   submissionCount: number;
   standings?: CompetitionStandings | null;
 }) {
@@ -69,7 +77,7 @@ export function YourCompetitionPanel({
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Button render={<Link to="/sign-in" />}>Sign in</Button>
+            <SignInButton />
           </EmptyContent>
         </Empty>
       );
@@ -89,9 +97,13 @@ export function YourCompetitionPanel({
           <span className="min-w-0">
             <span className="block truncate text-sm font-semibold">{name ?? "You"}</span>
             <span className="block text-xs text-muted-foreground">
-              {entered === 0
-                ? "not entered yet"
-                : `entered ${entered} ${entered === 1 ? "track" : "tracks"}`}
+              {soleTrackId
+                ? entered === 0
+                  ? "not enrolled yet"
+                  : "enrolled"
+                : entered === 0
+                  ? "not entered yet"
+                  : `entered ${entered} ${entered === 1 ? "track" : "tracks"}`}
             </span>
           </span>
         </div>
@@ -116,6 +128,20 @@ export function YourCompetitionPanel({
           >
             New submission
             <Plus />
+          </Button>
+        ) : soleTrackId ? (
+          <Button
+            className="w-full"
+            render={
+              <Link
+                to="/competitions/$id/enrol"
+                params={{ id: competitionId }}
+                search={{ trackId: soleTrackId }}
+              />
+            }
+          >
+            Enrol
+            <ArrowRight />
           </Button>
         ) : (
           <Button

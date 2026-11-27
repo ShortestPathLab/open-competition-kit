@@ -51,6 +51,7 @@ export function OverviewRail({
         isLoading={myLoading}
         name={userName}
         enrolledTrackIds={enrolledTrackIds}
+        soleTrackId={tracksWithReports.length === 1 ? tracksWithReports[0]!.id : undefined}
         submissionCount={mySubmissionCount}
         standings={standings}
       />

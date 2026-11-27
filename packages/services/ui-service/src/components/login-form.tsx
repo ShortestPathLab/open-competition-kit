@@ -6,21 +6,13 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { authClient } from "@/lib/auth-client";
 import { authFetchOptions, authRequestErrorMessage } from "@/lib/auth-request";
-import { getAuthConfig } from "@/lib/get-auth";
+import { providerLabel, startSocialSignIn, useAuthMethods } from "@/lib/sign-in";
 import { Link, useRouter } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-
-const providerLabel = (provider: string) => provider.charAt(0).toUpperCase() + provider.slice(1);
 
 export function LoginForm({ className, ...props }: React.ComponentProps<"div">) {
   const router = useRouter();
-  const fetchAuthConfig = useServerFn(getAuthConfig);
-  const { data: authConfig } = useQuery({
-    queryKey: ["authConfig"],
-    queryFn: () => fetchAuthConfig(),
-  });
+  const { emailEnabled, socialProviders, soleProvider } = useAuthMethods();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -57,13 +49,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
     setError(null);
     setPending(`social:${provider}`);
     try {
-      const { error } = await authClient.signIn.social(
-        {
-          provider: provider as "github",
-          callbackURL: `/sign-in/complete/${provider}`,
-        },
-        authFetchOptions,
-      );
+      const error = await startSocialSignIn(provider);
       if (error) {
         setError(error.message ?? `Couldn't sign in with ${providerLabel(provider)}. Try again.`);
         setPending(null);
@@ -76,16 +62,17 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
     }
   };
 
-  const emailEnabled = authConfig?.emailEnabled ?? false;
-  const socialProviders = authConfig?.socialProviders ?? [];
-
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card>
         <CardHeader>
           <CardTitle>Sign in to your account</CardTitle>
           <CardDescription>
-            {emailEnabled ? "Enter your email below to sign in" : "Choose a sign-in method"}
+            {emailEnabled
+              ? "Enter your email below to sign in"
+              : soleProvider
+                ? `Use your ${providerLabel(soleProvider)} account to sign in.`
+                : "Choose a sign-in method"}
           </CardDescription>
         </CardHeader>
         <CardContent>

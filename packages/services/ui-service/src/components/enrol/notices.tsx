@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { SignInButton } from "@/components/sign-in-button";
 import {
   Empty,
   EmptyContent,
@@ -7,7 +7,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Link } from "@tanstack/react-router";
 import { Layers3, Lock } from "lucide-react";
 
 export function SignInToEnrol() {
@@ -21,7 +20,7 @@ export function SignInToEnrol() {
         <EmptyDescription>Your enrolments are attached to your account.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Button render={<Link to="/sign-in" />}>Sign in</Button>
+        <SignInButton />
       </EmptyContent>
     </Empty>
   );

@@ -72,7 +72,11 @@ export function ResultStat({
     <Stat
       tone={failed ? "destructive" : readout.headline ? "success" : undefined}
       label={
-        failed ? `Run ${runNumber} of ${runCount} failed` : (readout.headline?.label ?? "Result")
+        failed
+          ? runCount === 1
+            ? "Run failed"
+            : `Run ${runNumber} of ${runCount} failed`
+          : (readout.headline?.label ?? "Result")
       }
       value={
         readout.headline ? (

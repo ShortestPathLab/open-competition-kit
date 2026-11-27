@@ -163,48 +163,60 @@ function SubmissionDetailPage() {
       />
 
       <PageBody className="space-y-6">
-        <div>
-          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            Evaluation history
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Every run scores this same submission. Pick one to read its result and logs.
-          </p>
-        </div>
+        {/* With one run there is nothing to pick between, so the heading and
+            the strip of runs appear from the second run on. Run again in the
+            header is how a second one gets made. */}
+        {jobs.length === 1 ? null : (
+          <>
+            <div>
+              <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                Evaluation history
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Every run scores this same submission.
+                {jobs.length > 1 ? " Pick one to read its result and logs." : null}
+              </p>
+            </div>
 
-        {jobs.length === 0 ? (
-          <Empty className="rounded-xl border border-dashed border-border">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Inbox />
-              </EmptyMedia>
-              <EmptyTitle>No runs yet</EmptyTitle>
-              <EmptyDescription>
-                No jobs exist yet for this submission. Use run again to create one.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <div
-            role="group"
-            aria-label="Runs for this submission"
-            className="flex gap-2.5 overflow-x-auto pb-1"
-          >
-            {jobs.map((job, index) => (
-              <RunCard
-                key={job.id}
-                job={job}
-                index={index}
-                selected={job.id === selectedJob?.id}
-                onSelect={() => setSelectedJobId(job.id)}
-              />
-            ))}
-          </div>
+            {jobs.length === 0 ? (
+              <Empty className="rounded-xl border border-dashed border-border">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <Inbox />
+                  </EmptyMedia>
+                  <EmptyTitle>No runs yet</EmptyTitle>
+                  <EmptyDescription>
+                    No jobs exist yet for this submission. Use run again to create one.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            ) : (
+              <div
+                role="group"
+                aria-label="Runs for this submission"
+                className="flex gap-2.5 overflow-x-auto pb-1"
+              >
+                {jobs.map((job, index) => (
+                  <RunCard
+                    key={job.id}
+                    job={job}
+                    index={index}
+                    selected={job.id === selectedJob?.id}
+                    onSelect={() => setSelectedJobId(job.id)}
+                  />
+                ))}
+              </div>
+            )}
+          </>
         )}
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
           <div className="space-y-4">
-            <ResultPanel job={selectedJob} readout={readout} runNumber={selectedIndex + 1} />
+            <ResultPanel
+              job={selectedJob}
+              readout={readout}
+              runNumber={jobs.length > 1 ? selectedIndex + 1 : undefined}
+            />
             <LogsPanel job={selectedJob} />
 
             {/* Keyed by the run, so a package that keeps something per attempt (a

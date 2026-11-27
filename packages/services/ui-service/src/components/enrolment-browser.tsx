@@ -6,12 +6,41 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import type { EnrolmentSummary } from "@/lib/competition-data";
+import type { SubmissionOutcome } from "@/lib/submission-fn";
 import type { GateReport } from "@open-competition-kit/sdk/gate";
-import { formatScore } from "@/lib/submission-readout";
+import { formatScore, readResult } from "@/lib/submission-readout";
 import { useMemo } from "react";
 
 /** The newest result for a track, when the outcomes query has produced one. */
 export type EnrolmentResult = { label: string; value: number };
+
+/**
+ * The newest result for a track, which is a fact, rather than the best one,
+ * which is not.
+ *
+ * Nothing on a submission says whether a higher score is better. Only the
+ * leaderboard's `from.rank` knows, and it is not read here, so calling the
+ * largest number "best" would be guessing at a direction the organiser never
+ * stated.
+ */
+export function latestResult(
+  submissionIds: string[],
+  outcomes: Record<string, SubmissionOutcome> | undefined,
+): EnrolmentResult | undefined {
+  if (!outcomes) return undefined;
+
+  for (const id of [...submissionIds].reverse()) {
+    const headline = readResult(outcomes[id]?.result).headline;
+    if (headline) {
+      return {
+        label: `Latest ${headline.label.toLowerCase()}`,
+        value: headline.value,
+      };
+    }
+  }
+
+  return undefined;
+}
 
 interface EnrolmentBrowserProps {
   enrolments: EnrolmentSummary[];
@@ -62,7 +91,7 @@ function groupByCompetition(enrolments: EnrolmentSummary[]): Group[] {
   return [...groups.values()];
 }
 
-function EnrolmentRow({
+export function EnrolmentRow({
   enrolment,
   reports,
   result,

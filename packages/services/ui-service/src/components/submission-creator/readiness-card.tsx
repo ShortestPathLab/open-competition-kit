@@ -1,3 +1,4 @@
+import { SignInButton } from "@/components/sign-in-button";
 import { EnrolmentCard } from "@/components/enrolment-card";
 import { Button } from "@/components/ui/button";
 import type { TrackSummary } from "@/lib/competition-data";
@@ -24,7 +25,7 @@ export function ReadinessCard({
       isEnrolled={isEnrolled}
       title="Track readiness"
       description={`Check whether ${track.name} is ready for submission.`}
-      signInAction={<Button render={<Link to="/sign-in" />}>Sign in</Button>}
+      signInAction={<SignInButton />}
       enrolAction={
         <Button
           render={

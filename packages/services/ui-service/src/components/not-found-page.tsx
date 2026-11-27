@@ -1,8 +1,7 @@
-import { Link, useRouterState } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
+import { useRouterState } from "@tanstack/react-router";
 
+import { BrowseCompetitionsButton } from "@/components/browse-competitions-button";
 import { StatusScreen } from "@/components/status-screen";
-import { Button } from "@/components/ui/button";
 
 /**
  * What was missing, so the page can name it instead of saying "page" for a
@@ -44,17 +43,9 @@ export function NotFoundPage({ subject, data }: NotFoundPageProps) {
           out of date, or the {missing} may have been removed.
         </>
       }
-      actions={
-        <>
-          <Button size="lg" className="h-10 px-5" render={<Link to="/competitions" />}>
-            Browse competitions
-            <ArrowRight />
-          </Button>
-          <Button variant="outline" size="lg" className="h-10 px-5" render={<Link to="/" />}>
-            Go home
-          </Button>
-        </>
-      }
+      // One button. A "Go home" button would go to `/`, which redirects to the
+      // same place.
+      actions={<BrowseCompetitionsButton />}
     />
   );
 }

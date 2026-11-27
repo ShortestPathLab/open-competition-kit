@@ -1,3 +1,4 @@
+import { SignInButton } from "@/components/sign-in-button";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "@tanstack/react-router";
@@ -23,11 +24,7 @@ export function TrackActions({
   isEnrolled: boolean;
 }) {
   if (!isSignedIn) {
-    return (
-      <Button size="lg" className="h-10 px-5" render={<Link to="/sign-in" />}>
-        Sign in to enrol
-      </Button>
-    );
+    return <SignInButton size="lg" className="h-10 px-5" action="enrol" />;
   }
 
   // A placeholder rather than a guess. Showing "Enrol in this track" and

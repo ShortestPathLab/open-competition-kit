@@ -30,6 +30,11 @@ interface SubmissionBrowserProps {
   emptyDescription?: string;
   noResultsTitle?: string;
   noResultsDescription?: string;
+  /**
+   * Off when the deployment has one track. Every row would then show the same
+   * track name, so the column is dropped.
+   */
+  showTrack?: boolean;
 }
 
 function deriveTrackOptions(submissions: SubmissionBrowserItem[]): DataBrowserFilterOption[] {
@@ -47,6 +52,10 @@ function deriveTrackOptions(submissions: SubmissionBrowserItem[]): DataBrowserFi
 
 const ROW_COLUMNS =
   "grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_3.5rem_7rem_1rem] sm:items-center";
+
+/** The same grid without the track column. */
+const ROW_COLUMNS_NO_TRACK =
+  "grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 sm:grid-cols-[minmax(0,1fr)_3.5rem_7rem_1rem] sm:items-center";
 
 /** What the newest run produced, in the width of a column. */
 function ResultCell({ outcome, loading }: { outcome?: SubmissionOutcome; loading: boolean }) {
@@ -126,11 +135,13 @@ function SubmissionRow({
   outcome,
   outcomesLoading,
   showCompetition,
+  showTrack,
 }: {
   submission: SubmissionBrowserItem;
   outcome?: SubmissionOutcome;
   outcomesLoading: boolean;
   showCompetition: boolean;
+  showTrack: boolean;
 }) {
   const summary = summariseBody(submission.body);
 
@@ -138,7 +149,10 @@ function SubmissionRow({
     <Link
       to="/me/submissions/$submissionId"
       params={{ submissionId: submission.id }}
-      className={cn(ROW_COLUMNS, "px-4 py-3 transition-colors hover:bg-muted")}
+      className={cn(
+        showTrack ? ROW_COLUMNS : ROW_COLUMNS_NO_TRACK,
+        "px-4 py-3 transition-colors hover:bg-muted",
+      )}
     >
       <span className="min-w-0">
         {/* The attempt number rather than the cuid. Two submissions to one
@@ -151,14 +165,16 @@ function SubmissionRow({
         <BodySummaryLine summary={summary} />
       </span>
 
-      <span className="hidden min-w-0 text-sm sm:block">
-        <span className="block truncate">{submission.trackName}</span>
-        {showCompetition ? (
-          <span className="block truncate text-xs text-muted-foreground">
-            {submission.competitionName}
-          </span>
-        ) : null}
-      </span>
+      {showTrack ? (
+        <span className="hidden min-w-0 text-sm sm:block">
+          <span className="block truncate">{submission.trackName}</span>
+          {showCompetition ? (
+            <span className="block truncate text-xs text-muted-foreground">
+              {submission.competitionName}
+            </span>
+          ) : null}
+        </span>
+      ) : null}
 
       <span className="hidden text-right font-mono text-sm text-muted-foreground tabular-nums sm:block">
         {outcome?.runs ?? 0}
@@ -187,13 +203,21 @@ export function SubmissionBrowser({
   outcomesLoading = false,
   // The id no longer leads the row, but it is still what somebody pastes in
   // from a support thread, so it stays searchable and stays named last.
-  searchPlaceholder = "Search by track, content, or submission ID",
+  searchPlaceholder,
   emptyTitle = "No submissions yet",
   emptyDescription = "Create a submission to start building your history.",
   noResultsTitle = "No submissions match your filters",
-  noResultsDescription = "Try a different search term or switch back to all tracks.",
+  noResultsDescription,
+  showTrack = true,
 }: SubmissionBrowserProps) {
-  const trackOptions = useMemo(() => deriveTrackOptions(submissions), [submissions]);
+  // One chip would select the same rows as "All", so a filter needs at least
+  // two tracks. The options come from the reader's own submissions, which can
+  // span fewer tracks than the deployment has.
+  const trackOptions = useMemo(() => {
+    const options = deriveTrackOptions(submissions);
+    return options.length > 1 ? options : [];
+  }, [submissions]);
+  const hasTrackFilter = trackOptions.length > 0;
   // Only worth a line of its own when the list spans more than one competition.
   const showCompetition = useMemo(
     () => new Set(submissions.map((submission) => submission.competitionId)).size > 1,
@@ -206,7 +230,12 @@ export function SubmissionBrowser({
       isSessionLoading={isSessionLoading}
       isSignedIn={isSignedIn}
       isLoading={isLoading}
-      searchPlaceholder={searchPlaceholder}
+      searchPlaceholder={
+        searchPlaceholder ??
+        (showTrack
+          ? "Search by track, content, or submission ID"
+          : "Search by content or submission ID")
+      }
       filterOptions={trackOptions}
       getFilterValue={(submission) => submission.trackId}
       matchesSearch={(submission, query) =>
@@ -221,17 +250,22 @@ export function SubmissionBrowser({
       emptyTitle={emptyTitle}
       emptyDescription={emptyDescription}
       noResultsTitle={noResultsTitle}
-      noResultsDescription={noResultsDescription}
+      noResultsDescription={
+        noResultsDescription ??
+        (hasTrackFilter
+          ? "Try a different search term or switch back to all tracks."
+          : "Try a different search term.")
+      }
       renderResults={(filtered) => (
         <div className="overflow-hidden rounded-xl border border-border bg-card">
           <div
             className={cn(
-              ROW_COLUMNS,
+              showTrack ? ROW_COLUMNS : ROW_COLUMNS_NO_TRACK,
               "border-b border-border bg-muted px-4 py-2.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase",
             )}
           >
             <span>Submission</span>
-            <span className="hidden sm:block">Track</span>
+            {showTrack ? <span className="hidden sm:block">Track</span> : null}
             <span className="hidden text-right sm:block">Runs</span>
             <span className="justify-self-end">Result</span>
             <span className="hidden sm:block" />
@@ -249,6 +283,7 @@ export function SubmissionBrowser({
                 outcome={outcomes?.[submission.id]}
                 outcomesLoading={outcomesLoading}
                 showCompetition={showCompetition}
+                showTrack={showTrack}
               />
             ))}
           </div>

@@ -1,3 +1,4 @@
+import { SignInButton } from "@/components/sign-in-button";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -45,6 +46,10 @@ function ConfirmAccountButton() {
 /**
  * Register only when there is a password to register with. An install running
  * on OAuth alone has no form behind that link.
+ *
+ * Sign in is a `SignInButton`, so with a single provider it starts that
+ * provider's flow from the bar. `h-auto` lets the padding set its height to
+ * match the Register link.
  */
 function SignedOutActions({ emailEnabled, padding }: { emailEnabled: boolean; padding: string }) {
   return (
@@ -54,12 +59,7 @@ function SignedOutActions({ emailEnabled, padding }: { emailEnabled: boolean; pa
           Register
         </Link>
       )}
-      <Link
-        to="/sign-in"
-        className={cn("rounded-md bg-primary text-sm text-primary-foreground", padding)}
-      >
-        Sign in
-      </Link>
+      <SignInButton className={cn("h-auto text-sm", padding)} />
     </>
   );
 }

@@ -11,6 +11,7 @@ import { PageHeaderBand } from "@/components/page-header-band";
 import { Link } from "@tanstack/react-router";
 import { Fragment, type ReactNode } from "react";
 import { useHasBanner } from "@/lib/banner";
+import { useSingleEntity } from "@/lib/competition-fn";
 
 /** One step between the competition and the page you are on. */
 export type Crumb = {
@@ -82,6 +83,10 @@ export function CompetitionPageHeader({
   // the two halves of the chrome always agree without anything passing between
   // them. The image itself comes from the shell, which both inherit.
   const banner = useHasBanner();
+  // With one competition, `/competitions` redirects back to this competition,
+  // so a "Competitions" crumb above it would loop back here.
+  const { competition: sole } = useSingleEntity();
+  const onlyCompetition = sole?.id === competitionId;
 
   return (
     <PageHeaderBand
@@ -95,10 +100,14 @@ export function CompetitionPageHeader({
       breadcrumb={
         <Breadcrumb>
           <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink render={<Link to="/competitions" />}>Competitions</BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
+            {onlyCompetition ? null : (
+              <>
+                <BreadcrumbItem>
+                  <BreadcrumbLink render={<Link to="/competitions" />}>Competitions</BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+              </>
+            )}
             <BreadcrumbItem>
               <BreadcrumbLink
                 render={<Link to="/competitions/$id" params={{ id: competitionId }} />}

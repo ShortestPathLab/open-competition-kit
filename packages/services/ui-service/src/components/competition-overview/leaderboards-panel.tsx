@@ -15,8 +15,9 @@ export function LeaderboardsPanel({
   return (
     <Panel>
       <PanelHeader>
-        <PanelTitle>Leaderboards</PanelTitle>
-        {leaderboards?.length ? (
+        <PanelTitle>{leaderboards?.length === 1 ? "Leaderboard" : "Leaderboards"}</PanelTitle>
+        {/* "All" of one board is the row below it, which already links there. */}
+        {leaderboards && leaderboards.length > 1 ? (
           <Button
             variant="link"
             size="sm"

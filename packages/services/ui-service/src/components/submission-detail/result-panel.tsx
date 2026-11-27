@@ -17,14 +17,15 @@ export function ResultPanel({
 }: {
   job?: SubmissionJob;
   readout: ResultReadout;
-  runNumber: number;
+  /** Left out when the submission has one run, which needs no number. */
+  runNumber?: number;
 }) {
   const ceiling = scoreCeiling(readout);
 
   return (
     <Panel>
       <PanelHeader>
-        <PanelTitle>{job ? `Result from run ${runNumber}` : "Result"}</PanelTitle>
+        <PanelTitle>{job && runNumber ? `Result from run ${runNumber}` : "Result"}</PanelTitle>
         <span className="font-mono text-xs text-muted-foreground">tag/output/default</span>
       </PanelHeader>
       {!job || !readout.present ? (

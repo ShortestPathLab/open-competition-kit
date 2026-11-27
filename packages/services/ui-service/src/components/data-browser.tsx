@@ -1,6 +1,6 @@
+import { SignInButton } from "@/components/sign-in-button";
 import { ListSkeleton } from "@/components/skeletons";
 import { SearchInput } from "@/components/search-input";
-import { Button } from "@/components/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -10,7 +10,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
-import { Link } from "@tanstack/react-router";
 import { ClipboardList, Lock, SearchX } from "lucide-react";
 import type { ReactNode } from "react";
 import { useDeferredValue, useMemo, useState } from "react";
@@ -164,7 +163,7 @@ export function DataBrowser<T>({
             <EmptyDescription>{signInDescription}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Button render={<Link to="/sign-in" />}>Sign in</Button>
+            <SignInButton />
           </EmptyContent>
         </Empty>
       ) : isLoading ? (

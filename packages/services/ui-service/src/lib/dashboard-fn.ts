@@ -67,6 +67,8 @@ export type ParticipantDetail = {
   tracks: { id: string; name: string; enrolledAt: string | null }[];
   submissions: CompetitionActivity["rows"];
   joinedAt: string | null;
+  /** Tracks in the competition, whichever this participant entered. */
+  competitionTrackCount: number;
 };
 
 const getParticipant = createServerFn({ method: "GET" })
@@ -86,6 +88,7 @@ const getParticipant = createServerFn({ method: "GET" })
       tracks: participant.tracks,
       submissions: activity.rows.filter((row) => row.user === data.user),
       joinedAt: participant.joinedAt,
+      competitionTrackCount: activity.tracks.length,
     };
   });
 
