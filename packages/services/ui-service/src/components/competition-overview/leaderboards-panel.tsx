@@ -28,7 +28,7 @@ export function LeaderboardsPanel({
           </Button>
         ) : null}
       </PanelHeader>
-      <PanelBody className="p-3">
+      <PanelBody className="p-2">
         {leaderboards?.length ? (
           <div className="flex flex-col">
             {leaderboards.map((lb) => (

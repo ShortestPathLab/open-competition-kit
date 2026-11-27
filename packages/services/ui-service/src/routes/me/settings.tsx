@@ -128,10 +128,10 @@ function MeSettingsPage() {
               />
               <Row label="User ID" value={<code className="font-mono text-xs">{user.id}</code>} />
             </div>
-            {/* Profile details come from the identity provider, so this
-                deployment has nowhere to write an edit back to. */}
+            {/* Not "managed by your provider": an email and password account
+                has no provider, and this page cannot edit either kind. */}
             <p className="text-xs text-muted-foreground">
-              Your name and email are managed by the provider you signed in with.
+              Your name and email can't be changed here.
             </p>
           </section>
         )}

@@ -36,7 +36,11 @@ function CompetitionEnrolPage() {
         trail={[{ label: "Tracks", section: "tracks" }]}
         title="Enrol in a track"
         crumb="Enrol"
-        description="Pick the track you want to compete in, then confirm. You can enter more than one."
+        description={
+          competition.tracks.length > 1
+            ? "Pick the track you want to compete in, then confirm. You can enter more than one."
+            : "Check the track below, then confirm."
+        }
       />
       <PageBody className="space-y-6">
         <Panel>

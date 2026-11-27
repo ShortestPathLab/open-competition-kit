@@ -267,7 +267,7 @@ function AdminSubmissionDetailPage() {
           </div>
 
           <div className="space-y-4">
-            <SubmittedPanel body={body} raw={detail.body} />
+            <SubmittedPanel body={body} raw={detail.body} title="What they submitted" />
             <SurfaceSlot
               surface={surface.std.submissionDetail}
               subject={{ submission: detail.id }}

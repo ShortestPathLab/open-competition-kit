@@ -102,6 +102,9 @@ export function ActivityChart({ rows, loading }: { rows: ActivityRow[]; loading:
           <Bar
             dataKey="submissions"
             fill={SERIES_COLOR}
+            // Without a cap, a competition with one day of data gets one bar as
+            // wide as the chart.
+            maxBarSize={48}
             // Rounded at the data end and square on the baseline, so a bar reads
             // as growing out of the axis rather than floating over it.
             radius={[4, 4, 0, 0]}

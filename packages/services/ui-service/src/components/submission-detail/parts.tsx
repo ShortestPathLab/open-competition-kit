@@ -63,7 +63,9 @@ export function ResultStat({
   runCount: number;
 }) {
   if (!job) {
-    return <Stat label="Result" value="Not scored yet" />;
+    return (
+      <Stat label="Result" value={<span className="font-sans text-base">Not scored yet</span>} />
+    );
   }
 
   const failed = describeJobStatus(job.status).tone === "destructive";

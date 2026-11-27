@@ -304,7 +304,9 @@ export function SettingsForm({
           <Panel key={node.path} className={cn(nodeIssue && "border-destructive/50")}>
             <PanelHeader>
               <PanelTitle>{node.label}</PanelTitle>
-              <code className="font-mono text-xs text-muted-foreground">{node.path}</code>
+              <code className="min-w-0 font-mono text-xs break-all text-muted-foreground">
+                {node.path}
+              </code>
             </PanelHeader>
 
             {nodeIssue ? (

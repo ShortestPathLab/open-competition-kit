@@ -50,7 +50,7 @@ export function CompetitionSelector({ competitionId, name, className }: Competit
         )}
       >
         <CompetitionIcon name={name} className="size-5 rounded-full" />
-        <span className="max-w-48 truncate">{name}</span>
+        <span className="max-w-48 truncate lg:max-w-64">{name}</span>
         <ChevronDown className="size-4 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-64">

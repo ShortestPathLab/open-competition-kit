@@ -124,8 +124,9 @@ function SettingsPage() {
             <span>
               Editing settings here is a preview. It covers the fields below and nothing else:
               tracks, leaderboards and the package list are edited in{" "}
-              <code className="font-mono text-xs">{config.file}</code>. Keep that file under version
-              control and check what changed, the same as you would for an edit you made by hand.
+              <code className="font-mono text-xs break-all">{config.file}</code>. Keep that file
+              under version control and check what changed, the same as you would for an edit you
+              made by hand.
             </span>
           </div>
 
@@ -153,9 +154,10 @@ function SettingsPage() {
                 </>
               ) : (
                 <>
-                  Changes are saved to <code className="font-mono text-xs">{config.file}</code>,
-                  with its comments and layout left as they are. Both services read that file when
-                  they start, so a change applies after a restart.
+                  Changes are saved to{" "}
+                  <code className="font-mono text-xs break-all">{config.file}</code>, with its
+                  comments and layout left as they are. Both services read that file when they
+                  start, so a change applies after a restart.
                 </>
               )}
             </span>

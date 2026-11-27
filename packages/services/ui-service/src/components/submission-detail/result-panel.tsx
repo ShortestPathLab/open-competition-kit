@@ -30,13 +30,17 @@ export function ResultPanel({
       </PanelHeader>
       {!job || !readout.present ? (
         <PanelBody className="py-8 text-center">
+          {/* No job only happens with no runs at all; otherwise the latest
+              run is selected. */}
           <p className="text-sm font-medium">
-            {job ? "This run produced no result" : "No run selected"}
+            {job ? "This run produced no result" : "Not run yet"}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {job
-              ? "It stopped before the suite wrote an output. The logs below have the reason."
-              : "Pick a run above to read what it produced."}
+            {!job
+              ? "The result appears here once a run finishes."
+              : job.logs.length
+                ? "It stopped before the suite wrote an output. The logs below have the reason."
+                : "The run wrote no output and no logs."}
           </p>
         </PanelBody>
       ) : (
@@ -114,9 +118,11 @@ export function LogsPanel({ job }: { job?: SubmissionJob }) {
         <LogConsole lines={job.logs} />
       ) : (
         <PanelBody className="py-8 text-center">
-          <p className="text-sm font-medium">No logs for this run</p>
+          <p className="text-sm font-medium">{job ? "No logs for this run" : "No logs yet"}</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            The runner for this track does not write log lines yet.
+            {job
+              ? "The runner for this track does not write log lines yet."
+              : "Logs appear here once a run starts."}
           </p>
         </PanelBody>
       )}

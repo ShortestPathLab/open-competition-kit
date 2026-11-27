@@ -90,8 +90,8 @@ export function PageHeaderBand({
         ) : null}
         <div
           className={cn(
-            "mx-auto max-w-7xl px-6 pt-0 flex flex-wrap md:flex-nowrap items-start justify-between gap-4",
-            (breadcrumb || nav) && "mt-4",
+            "mx-auto max-w-7xl px-6 flex flex-wrap md:flex-nowrap items-start justify-between gap-4",
+            breadcrumb || nav ? "mt-4" : "pt-6",
           )}
         >
           <div className="flex min-w-0 items-start gap-4 sm:gap-5">
@@ -108,7 +108,7 @@ export function PageHeaderBand({
             </div>
           </div>
           {actions ? (
-            <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+            <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>
           ) : null}
         </div>
         {meta ? <div className="mt-5">{meta}</div> : null}

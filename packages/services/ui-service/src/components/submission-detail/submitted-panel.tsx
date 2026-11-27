@@ -8,13 +8,25 @@ import { formatBytes, type readBody } from "@/lib/submission-readout";
 import { RawDisclosure } from "./parts";
 
 /** The entrant's own answers, as they were sent. */
-export function SubmittedPanel({ body, raw }: { body: ReturnType<typeof readBody>; raw: unknown }) {
+export function SubmittedPanel({
+  body,
+  raw,
+  title = "What you submitted",
+}: {
+  body: ReturnType<typeof readBody>;
+  raw: unknown;
+  /** The organiser's page reads someone else's submission, so it says "they". */
+  title?: string;
+}) {
   return (
     <Panel>
       <PanelHeader>
-        <PanelTitle>What you submitted</PanelTitle>
+        <PanelTitle>{title}</PanelTitle>
       </PanelHeader>
       <PanelBody className="space-y-4">
+        {body.fields.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No answers recorded.</p>
+        ) : null}
         {body.fields.map((field) => (
           <div key={field.key} className="min-w-0">
             {/* A body that is a single unnamed answer has nothing to put here,
