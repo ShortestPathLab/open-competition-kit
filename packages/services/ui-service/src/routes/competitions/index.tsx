@@ -1,7 +1,7 @@
 import { CompetitionCard } from "@/components/competition-card";
 import { PageHeader } from "@/components/page-header";
 import { SearchInput } from "@/components/search-input";
-import { CardSkeleton } from "@/components/skeletons";
+import { PageSkeleton } from "@/components/skeletons";
 import {
   Empty,
   EmptyDescription,
@@ -9,28 +9,36 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import { createServerFn, useServerFn } from "@tanstack/react-start";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { SearchX, Trophy } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { listCompetitionSummaries } from "@/lib/competition-data";
 import { isDraft } from "@open-competition-kit/sdk/visibility";
 
-export const Route = createFileRoute("/competitions/")({
-  component: CompetitionsPage,
-});
-
 const getCompetitions = createServerFn().handler(async () => {
   return listCompetitionSummaries();
 });
 
+export const Route = createFileRoute("/competitions/")({
+  loader: async () => {
+    // Count the full visible list, never search results or hidden competitions.
+    const competitions = await getCompetitions();
+    if (competitions.length === 1) {
+      throw redirect({
+        to: "/competitions/$id",
+        params: { id: competitions[0]!.id },
+        replace: true,
+      });
+    }
+    return { competitions };
+  },
+  pendingComponent: PageSkeleton,
+  component: CompetitionsPage,
+});
+
 function CompetitionsPage() {
-  const fetchCompetitions = useServerFn(getCompetitions);
-  const { data: competitions = [], isLoading } = useQuery({
-    queryKey: ["competitions"],
-    queryFn: () => fetchCompetitions(),
-  });
+  const { competitions } = Route.useLoaderData();
 
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
@@ -58,13 +66,7 @@ function CompetitionsPage() {
             </div>
           }
         />
-        {isLoading ? (
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, index) => (
-              <CardSkeleton key={index} />
-            ))}
-          </div>
-        ) : competitions.length === 0 ? (
+        {competitions.length === 0 ? (
           <Empty className="mt-8 rounded-2xl border border-dashed border-border">
             <EmptyHeader>
               <EmptyMedia variant="icon">
