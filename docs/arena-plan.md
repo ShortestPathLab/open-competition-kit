@@ -21,9 +21,19 @@ house bots, uploaded entries, qualification, nine matches, replays kept, the
 ladder, and an entry that always voids suspended. Once with the example's real
 capture-the-flag referee and the contest harness, built from the config.
 
-Not checked: the organiser's job page and the arena panels have not been looked
-at in a browser. They type-check, and the data behind them was read back in the
-end-to-end runs.
+Then driven in a browser against the capture-the-flag config: sign-up, enrolment,
+uploading a team through the form, a second entry replacing the first, the
+ladder, the organiser dashboard and a match's page. That found three bugs the
+scripted runs had missed, all fixed since:
+
+- A form with one file field submits the file reference as the whole body. Only
+  an object holding it was read, so an entry uploaded through the real form had
+  no source.
+- The example referee did not recognise a game won before time ran out, so
+  every decisive early game was voided and the ladder was made of ties.
+- A competitor was refused their own match's replay. An upload belongs to the
+  account's id and a submission to the id the kit knows the competitor by, and
+  the rule compared the wrong one.
 
 Where the build departs from the plan below, the text has been changed to say
 what was built. The departures worth knowing about:

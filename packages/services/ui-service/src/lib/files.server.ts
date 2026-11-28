@@ -2,6 +2,7 @@ import { createServerOnlyFn } from "@tanstack/react-start";
 import sdk, { unsafe } from "@open-competition-kit/sdk";
 import { getAuthSession } from "./auth-server";
 import { adminStatus } from "./admin";
+import { resolveId } from "./configure-user";
 
 /** Files staged by a participant belong to that participant until a submission claims them. */
 export const UPLOAD_NAMESPACE = "open-competition-kit/namespace/user" as const;
@@ -54,6 +55,22 @@ export type FileReader = {
 };
 
 /**
+ * The two names one person goes by.
+ *
+ * An upload is staged under the account's own id, before the kit has anything
+ * to hang it on. Everything the kit records afterwards, a submission above all,
+ * is under the id the kit knows the competitor by. They are different strings
+ * for the same person, and comparing a submission's owner against the account
+ * id refuses everybody.
+ */
+export type Reader = {
+  /** The signed-in account's id. What an upload is owned by. */
+  account: string;
+  /** The id the kit knows them by. What a submission is owned by. */
+  competitor: string;
+};
+
+/**
  * Whether a competitor may read a stored file.
  *
  * Decided by what the file belongs to, with the lookups passed in so the rule
@@ -73,14 +90,15 @@ export type FileReader = {
  */
 export const mayReadFile = async (
   row: { owner: string; namespace: string },
-  user: string,
+  who: Reader,
   read: FileReader,
 ): Promise<boolean> => {
-  const owns = async (submission: string) => (await read.submission(submission))?.user === user;
+  const owns = async (submission: string) =>
+    (await read.submission(submission))?.user === who.competitor;
 
   switch (row.namespace) {
     case "open-competition-kit/namespace/user":
-      return row.owner === user;
+      return row.owner === who.account;
     case "open-competition-kit/namespace/submission":
       return owns(row.owner);
     case "open-competition-kit/namespace/job": {
@@ -116,7 +134,8 @@ export const requireReadableFile = createServerOnlyFn(async (key: string) => {
 
   if (!row) throw new Response("Not found", { status: 404 });
 
-  if (!(await mayReadFile(row, user.id, reader))) {
+  const who = { account: user.id, competitor: resolveId(user) };
+  if (!(await mayReadFile(row, who, reader))) {
     const { isAdmin } = await adminStatus();
     if (!isAdmin) throw new Response("Forbidden", { status: 403 });
   }
