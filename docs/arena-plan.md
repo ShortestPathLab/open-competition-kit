@@ -11,6 +11,49 @@ that assumption is built in, then adds an `arena` package that owns everything
 specific to head-to-head play: matchmaking, ratings, the ladder and the panels
 that explain them.
 
+## What is built
+
+Stages 1 to 7 are built, on the `arena` branch here and on branches of the same
+name in the example project and the docs site. Stage 8 is untouched.
+
+Checked end to end against Postgres and Docker, twice. Once with a toy referee:
+house bots, uploaded entries, qualification, nine matches, replays kept, the
+ladder, and an entry that always voids suspended. Once with the example's real
+capture-the-flag referee and the contest harness, built from the config.
+
+Not checked: the organiser's job page and the arena panels have not been looked
+at in a browser. They type-check, and the data behind them was read back in the
+end-to-end runs.
+
+Where the build departs from the plan below, the text has been changed to say
+what was built. The departures worth knowing about:
+
+- The `openskill` system is written out in the package, about forty lines from
+  the paper, and pinned by a test to the reference library's figures. There is
+  no dependency to check the licence of.
+- The match list on a submission's page is a markdown table in a note, and not a
+  component. Nothing in the package needs a build step.
+- An entry qualifies when its own job ends as `done`. With `runner-script` a
+  failed case does not fail the job, so a referee fails a test game by answering
+  `reduce` with an error. The example referee and the docs both do this.
+- Among the opponents nearest in rating, pairing takes whoever the entry has met
+  least. An end-to-end run gave one entry the same opponent three times running
+  by chance, which a pool of three makes likely enough to design out.
+- `maxRepeats` is set aside when an entry has no other opponent left, which is
+  simpler to state and to test than "too few to reach `min`".
+- The config schema has to accept its own output. Core writes the parsed block
+  back over the one in the config, so it is parsed again on every read. A
+  default that a later check refused made a valid config invalid the second time
+  it was read, and a test now parses every block twice.
+- The capture-the-flag example is a config of its own,
+  `competition.ctf.config.yaml`, and not a second competition in the main one.
+  The published service images do not contain the arena package yet, and one
+  missing package stops the whole config loading.
+
+Still open from this plan: an upload that is not a zip cannot be read by a
+runner ([#3](https://github.com/ShortestPathLab/open-competition-kit/issues/3)).
+The fallback in Stage 2 covers a zip.
+
 ## Decisions already made
 
 - Core learns that a job can hold several submissions, and gains a hook that runs
@@ -363,8 +406,9 @@ qualification.
    the machine failed, or a bot got past the referee's own limits.
 3. Compute ratings from every result, ordered by job `createdAt` then id, and
    write a snapshot to the track's context under
-   `open-competition-kit/tag/arena/ratings`: the rows, the number of matches
-   included, a hash of the rating settings, and when it was computed.
+   `open-competition-kit/tag/arena/standings`: a line per entry that has played,
+   the suspended entries, the latest matches with no result, the counts the
+   organiser's panel reports, and when it was computed.
 4. Plan, in `plan.ts`:
    - The pool is every qualified entry the `pool` rule keeps, plus the current
      house bots.
@@ -382,9 +426,10 @@ qualification.
    - The budget counts matches created in the trailing window, and nothing is
      created after `until`.
    - Opponents come from `pairing.ts`: by rating distance with `explore` chance
-     of a random pick, skipping the same entrant unless allowed, and skipping
-     pairs at `maxRepeats` unless that leaves too few opponents to reach `min`.
-     The dashboard panel says when it had to relax that.
+     of a random pick, taking whoever the entry has met least among the nearest,
+     skipping the same entrant unless allowed, and skipping pairs at `maxRepeats`
+     unless the entry has nobody else left to play. The dashboard panel says
+     when it had to set that aside.
    - Seat order is random, or both orders when `mirror` is set.
 5. Re-read pending matches, then create the planned matches with
    `jobs.createMatch` at the `placement` or `ongoing` priority, and cancel with
@@ -425,9 +470,8 @@ ag-grid, card and chart packages draw these rows unchanged.
 - On `submission/detail`: rating, games out of `min`, wins, losses and draws,
   whether the entry is active, retired, suspended or waiting to qualify, and its
   last ten
-  matches with opponent, result and replay link. The match list is a `component`
-  view registered through `surface.view`, as github-classic registers its
-  repository card.
+  matches with opponent, result and replay link. The match list is a markdown
+  table in a note.
 - On `competition/you`: where the competitor's active entry sits on the ladder.
 - On `dashboard/overview`: matches pending and running, matches per hour, the
   void rate, suspended entries, entries short of `min`, budget used, and any
@@ -442,8 +486,9 @@ out, where a unit is an entry or an entrant depending on `rating.per`.
 - `glicko2`: Glickman's algorithm with each game as its own rating period.
   Defaults 1500, deviation 350, volatility 0.06, `tau` 0.5. Tested against the
   worked example in Glickman's paper.
-- `openskill`: the `openskill` npm package, Plackett-Luce by default. The only
-  choice for more than two seats. Check its licence when adding the dependency.
+- `openskill`: the Plackett-Luce model from Weng and Lin's paper, which the
+  OpenSkill libraries use by default. The only choice for more than two seats.
+  Tested against the reference library's figures for a two-player game.
 - `bradley-terry`: a batch fit over every two-seat result by the MM algorithm,
   draws counted as half a win each way, with a weak prior so an unbeaten or
   winless entry still gets a finite rating. Scaled to Elo-like numbers. It is the
@@ -476,8 +521,9 @@ reads are too slow.
 ## Stage 6: the UI service
 
 - [`files.server.ts`](../packages/services/ui-service/src/lib/files.server.ts):
-  `requireOwnedFile` lets a competitor read a file owned by a job when the job's
-  submission is theirs or they hold one of its seats. A submission-owned file
+  downloads go through a new `requireReadableFile`, which lets a competitor read
+  a file owned by a job when the job's submission is theirs or they hold one of
+  its seats. `requireOwnedFile` is unchanged and still guards uploads. A submission-owned file
   stays readable by that submission's competitor only, so a seat never opens an
   opponent's source. Organisers keep reading everything.
 - [`surface-fn.ts`](../packages/services/ui-service/src/lib/surface-fn.ts):
@@ -493,15 +539,15 @@ reads are too slow.
 
 ## Stage 7: an example competition, and the docs
 
-The example project gains a `ctf` competition:
+The example project gains a `ctf` competition, in a config of its own:
 
 - The Pacman dockerfile built with `PACMAN_REF=master`.
 - `referee.py`: `plan` picks layouts, and `evaluate` copies seat 0 in as the red
   team and seat 1 as the blue team, runs `capture.py` with `--record`, and returns
   one row per seat with `score` as 1, 0.5 or 0.
 - `submission.allow: [myTeam.py]`, `artifacts: ["/tmp/replay-0"]`.
-- `baselineTeam` and `staffTeam` as house bots, a ladder board, and the existing
-  gates.
+- The harness's `berkeleyTeam` and `emptyTeam` as house bots, a ladder board,
+  and the existing gates. `staffTeam` needs a planner the image does not have.
 
 The docs site, following its standing conventions (npm names, Docker as the only
 stated requirement in the Guide, package pages written by hand):
