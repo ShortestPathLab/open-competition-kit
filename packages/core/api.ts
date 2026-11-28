@@ -164,6 +164,26 @@ export type OpenCompetitionKitApi = {
     createFromSubmission: unknown;
     /** Run a job through the configured runner hook. */
     run: unknown;
+    /** Create one pending job that evaluates several submissions together. */
+    createMatch: unknown;
+    /** A match's seats in position order. Empty for a job that is not a match. */
+    seats: unknown;
+    /** The track a job belongs to, whether or not it has a submission. */
+    trackOf: unknown;
+    /** The competition a job belongs to, whether or not it has a submission. */
+    competitionOf: unknown;
+    /** Withdraw a job no runner has started. Answers whether it was withdrawn. */
+    cancel: unknown;
+  };
+
+  /** Seats in matches, listed from the submission's side. */
+  seats: CollectionApi;
+
+  schedule: {
+    /** Whether this caller may run a competition's schedulers now. One yes per interval. */
+    lease: unknown;
+    /** Run every installed `runner.schedule` for one competition. */
+    run: unknown;
   };
 
   context: CollectionApi & {

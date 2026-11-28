@@ -64,6 +64,27 @@ const upsert = <TCreate, TUpdate extends { id: string }, TFull, E, C>(
     ),
   );
 
+/**
+ * Create the row if it is missing, and leave it alone if it is not.
+ *
+ * What a competition needs where a track wants `upsert`. A track's row repeats
+ * what the config says, so writing it again on every boot is correct. A
+ * competition's row holds `scheduledAt`, which the config knows nothing about,
+ * and an upsert would reset the scheduling lease each time any service started.
+ */
+const ensure = <TCreate, TUpdate extends { id: string }, TFull, E, C>(
+  table: WithHooks<TCreate, TUpdate, TFull, E, C>,
+  payload: TCreate & { id: string },
+) =>
+  E.either(table.get(payload.id)).pipe(
+    E.andThen((e) =>
+      Either.match(e, {
+        onLeft: () => E.asVoid(table.create(payload)),
+        onRight: () => E.void,
+      }),
+    ),
+  );
+
 export class OpenCompetitionKitCollections extends E.Service<OpenCompetitionKitCollections>()(
   "open-competition-kit/OpenCompetitionKitCollections",
   {
@@ -82,13 +103,14 @@ export class OpenCompetitionKitCollections extends E.Service<OpenCompetitionKitC
             enrolments: yield* createAccessor("enrolment", ...a),
             submissions: yield* createAccessor("submission", ...a),
             jobs: yield* createAccessor("job", ...a),
+            seats: yield* createAccessor("seat", ...a),
             context: yield* createAccessor("context", ...a),
             files: yield* createAccessor("file", ...a),
           };
           const ensureDb = yield* E.once(
             E.all(
               config.competitions.flatMap((c) => [
-                upsert(db.competitions, { id: c.id }),
+                ensure(db.competitions, { id: c.id, scheduledAt: "" }),
                 ...c.tracks.map((t) => upsert(db.tracks, { id: t.id, competition: c.id })),
               ]),
             ),

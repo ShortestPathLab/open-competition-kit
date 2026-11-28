@@ -26,7 +26,7 @@ export default {
   user: {},
   form: { loader: noop, ui: noop },
   submissions: { submit: noop, gate: noop, status: noop },
-  runner: { prepare: noop, run: noop, setup: noop, teardown: noop },
+  runner: { prepare: noop, schedule: noop, run: noop, setup: noop, teardown: noop },
   track: {},
   leaderboard: { ui: noop, loader: noop },
   enrolments: { enrol: noop },

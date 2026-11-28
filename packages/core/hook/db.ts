@@ -48,7 +48,34 @@ export const tables = {
     competition: S.String,
   }),
   job: createSchemas("open-competition-kit/db/job", {
+    /**
+     * The one submission this job evaluates, or `""` for a match.
+     *
+     * A match holds several submissions and names them in `seat` rows instead.
+     * Leaving this empty rather than pointing it at one of them is what keeps a
+     * match out of every query that lists a submission's jobs, so a submission
+     * page, a board built from job outputs and the dashboard's counts all go on
+     * meaning what they meant without being told that matches exist.
+     */
     submission: S.String,
+    /**
+     * The track this job belongs to, which is how a job with no submission finds
+     * its competition and the packages installed on it.
+     *
+     * `""` on rows written before the field existed. Those all have a
+     * submission, and `jobs.trackOf` falls back to it.
+     */
+    track: S.String,
+    /**
+     * Where this job stands in the queue. Higher runs first, and jobs at the
+     * same priority run oldest first.
+     *
+     * Strict rather than weighted: a runner with a free slot takes the highest
+     * priority pending job, whatever else is waiting. So a kind of job that is
+     * always being topped up should not sit above 0, or everything at 0 waits
+     * for as long as it has work.
+     */
+    priority: Int,
     status: S.String,
     /**
      * When a runner took this job, as an ISO string, or `""` while nobody holds
@@ -68,7 +95,37 @@ export const tables = {
     value: typedJson<any>(),
     reference: S.String,
   }),
-  competition: createSchemas("open-competition-kit/db/competition", {}),
+  competition: createSchemas("open-competition-kit/db/competition", {
+    /**
+     * When `runner.schedule` last ran for this competition, as an ISO string, or
+     * `""` if it never has.
+     *
+     * The lease that keeps two runner services from scheduling the same
+     * competition at once. A string for the reason `claimedAt` is one: the guard
+     * on the compare-and-set is equality with the value that was read, and
+     * "never" has to be a value every backend can store.
+     */
+    scheduledAt: S.String,
+  }),
+  /**
+   * One submission's place in a match.
+   *
+   * A table of its own, where a list on the job would have done for running the
+   * match, because the question asked most often runs the other way: which
+   * matches has this submission played. `db.list` matches columns exactly and
+   * has no joins, so that has to be a column somebody can filter on.
+   */
+  seat: createSchemas("open-competition-kit/db/seat", {
+    job: S.String,
+    submission: S.String,
+    /**
+     * The job's track, repeated here so that every seat on a track loads in one
+     * query. Without it, loading a track's matches is a query per match.
+     */
+    track: S.String,
+    /** Which seat, counted from 0. What a seat means is the game's business. */
+    position: Int,
+  }),
   /**
    * The ownership record for a stored file. The bytes live in whichever backend
    * implements the `files` hooks; this row is what makes them a *owned* object
@@ -113,6 +170,9 @@ export type ContextUpdate = DbUpdate<"context">;
 export type Enrolment = DbRecord<"enrolment">;
 export type EnrolmentCreate = DbCreate<"enrolment">;
 export type EnrolmentUpdate = DbUpdate<"enrolment">;
+export type Seat = DbRecord<"seat">;
+export type SeatCreate = DbCreate<"seat">;
+export type SeatUpdate = DbUpdate<"seat">;
 export type Job = DbRecord<"job">;
 export type JobCreate = DbCreate<"job">;
 export type JobUpdate = DbUpdate<"job">;
@@ -162,6 +222,7 @@ export const collections = S.Struct({
   enrolments: tableHooks<typeof schemas.enrolment>(),
   submissions: tableHooks<typeof schemas.submission>(),
   jobs: tableHooks<typeof schemas.job>(),
+  seats: tableHooks<typeof schemas.seat>(),
   context: tableHooks<typeof schemas.context>(),
 });
 

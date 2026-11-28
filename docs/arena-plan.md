@@ -83,12 +83,17 @@ The API, in [`participation.ts`](../packages/core/kit/participation.ts) and
 - A `track` namespace in [`namespace.ts`](../packages/core/namespace.ts), with its
   case in the context owner match, so a package can keep state on a track. The
   arena keeps its rating snapshot there.
-- `competitions.lease(id, { now, everyMs })` answers whether this caller may run
-  the scheduler for a competition right now. It reads `scheduledAt` and, when the
-  last run is older than `everyMs`, claims the row with a compare-and-set on the
-  value it read. A database package without `db.claim` gets the same
-  read-then-write fallback and warn-once that `jobs.claim` has. The due check is a
-  pure function beside `staleClaims` so it can be tested on its own.
+- `schedule.lease(competition, { now, everyMs })` answers whether this caller may
+  run the scheduler for a competition right now. It reads `scheduledAt` and, when
+  the last run is older than `everyMs`, claims the row with a compare-and-set on
+  the value it read. A database package without `db.claim` gets the same
+  read-then-write fallback and warn-once that `jobs.claim` has. The due check,
+  `scheduleDue`, is a pure function beside `staleClaims` so it can be tested on
+  its own. `schedule.run(competition)` calls the hook below.
+- `jobs.cancel(job)` withdraws a pending job with a claim guarded on `pending`,
+  so it loses cleanly to a runner that got there first.
+- A competition's row is created if missing and otherwise left alone. An upsert
+  on every boot would reset `scheduledAt`.
 
 The hook, in [`hook/index.ts`](../packages/core/hook/index.ts):
 
@@ -164,7 +169,7 @@ and [`queue.ts`](../packages/services/runner/runner-service/queue.ts).
 
 A third polling worker, beside the job poll and the stale-claim sweep, runs
 every `OCK_RUNNER_SCHEDULE_MS` (default 10000). For each competition it asks
-`competitions.lease`, and the winner calls `runner.schedule` resolved through
+`schedule.lease`, and the winner calls `runner.schedule` resolved through
 that competition's `with:` list. A competition that throws is logged and
 skipped, as `prepareRunners` does. The lease means two runner services do not
 both schedule within one interval. A tick that runs longer than the interval can
@@ -382,8 +387,8 @@ qualification.
      The dashboard panel says when it had to relax that.
    - Seat order is random, or both orders when `mirror` is set.
 5. Re-read pending matches, then create the planned matches with
-   `jobs.createMatch` at the `placement` or `ongoing` priority, and cancel by
-   claiming `pending` to `cancelled`.
+   `jobs.createMatch` at the `placement` or `ongoing` priority, and cancel with
+   `jobs.cancel`.
 
 `submissions.submit` calls `next`, then sets the new qualification job's priority
 on arena tracks.

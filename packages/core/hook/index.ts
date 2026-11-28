@@ -127,6 +127,26 @@ export const Hooks = S.Struct({
      * is that competition's and the answer usually differs per competition.
      */
     prepare: hook<{ competition: string }, void>(),
+    /**
+     * A chance to create work nobody asked for. Called per competition on a
+     * timer by a runner service, for as long as the service runs.
+     *
+     * Every other job exists because somebody submitted. This is for the ones
+     * that do not: a match between two submissions, a final evaluation that
+     * starts at a deadline. An implementation looks at what exists, decides what
+     * is missing, and creates it with `jobs.createMatch` or
+     * `jobs.createFromSubmission`.
+     *
+     * Only one runner service is let through per interval, by a lease on the
+     * competition, so an implementation does not have to guard against another
+     * host doing the same work at the same moment. It does have to tolerate a
+     * call that overlaps a slow earlier one, and the way to do that is to read
+     * what is pending immediately before creating anything, not at the top.
+     *
+     * Chained like `prepare`: call `next` so that several packages can each
+     * schedule their own work.
+     */
+    schedule: hook<{ competition: string }, void>(),
     run: hook<{ job: string }, { status: string }>(),
     setup: hook<{ job: string }, { status: string }>(),
     teardown: hook<{ job: string }, { status: string }>(),

@@ -1,14 +1,28 @@
 import { Effect as E, Match as M } from "effect";
 import { verdictOf } from "../gate";
 import type { schemas } from "../hook/db";
-import { JobStatus, staleClaims } from "../job";
+import { JobStatus, scheduleDue, staleClaims } from "../job";
 import { withCollectionUtilities } from "./collection-utils";
 import { createNamespacedContext } from "./context-store";
 import type { Entities } from "./entities";
-import { SubmissionRefusedError } from "./errors";
+import { InvalidMatchError, SubmissionRefusedError } from "./errors";
 import type { Runtime } from "./runtime";
 
 let warnedAboutClaims = false;
+let warnedAboutLeases = false;
+
+/** The scheduling counterpart of the warning below, and once for the same reason. */
+const warnOnceAboutLeases = () => {
+  if (warnedAboutLeases) return;
+  warnedAboutLeases = true;
+  console.warn(
+    "[schedule] The installed database package does not implement `db.claim`, so the " +
+      "scheduling lease is taken by reading it and then writing it. One runner service " +
+      "is fine. Two can both run `runner.schedule` for one competition in the same " +
+      "interval and create the same work twice. Install a database package that " +
+      "answers `db.claim` before running more than one runner.",
+  );
+};
 
 /**
  * Said once per process, because it is about the deployment rather than the job.
@@ -119,15 +133,108 @@ export const createParticipation = ({ hooks, instance }: Runtime, { tracks, user
       (submission) => instance.jobs.list({ submission: submission.id }),
     ),
     context: namespaced("open-competition-kit/namespace/job"),
-    createFromSubmission: (submission: string) =>
+    createFromSubmission: (submission: string, priority = 0) =>
       E.gen(function* () {
+        const { track } = yield* submissions.get(submission);
         const created = yield* instance.jobs.create({
           submission,
+          track,
+          priority,
           status: JobStatus.pending,
           claimedAt: "",
         });
         return { jobs: [created.id] };
       }),
+    /**
+     * A job that evaluates several submissions together.
+     *
+     * The seats are written before the job, under an id chosen here. In the
+     * other order there is a moment when the job is pending and has no seats,
+     * and a runner polling in that moment claims a match with nobody in it. Seat
+     * rows that point at a job which then fails to be created are harmless: no
+     * job means nothing ever reads them.
+     *
+     * The job's `submission` is left empty, which is what keeps a match out of
+     * every list of a submission's jobs. Its competition is found through
+     * `track` instead.
+     */
+    createMatch: ({
+      track,
+      seats: seated,
+      priority = 0,
+    }: {
+      track: string;
+      /** Submission ids, in seat order. */
+      seats: readonly string[];
+      priority?: number;
+    }) =>
+      E.gen(function* () {
+        if (seated.length < 2) {
+          return yield* new InvalidMatchError({
+            track,
+            reason: `a match needs at least two seats, and this one has ${seated.length}.`,
+          });
+        }
+        for (const submission of seated) {
+          const entry = yield* submissions.get(submission);
+          if (entry.track !== track) {
+            return yield* new InvalidMatchError({
+              track,
+              reason: `submission ${submission} belongs to ${entry.track}.`,
+            });
+          }
+        }
+
+        const id = crypto.randomUUID();
+        yield* E.forEach(seated, (submission, position) =>
+          instance.seats.create({ job: id, submission, track, position }),
+        );
+        yield* instance.jobs.create({
+          id,
+          submission: "",
+          track,
+          priority,
+          status: JobStatus.pending,
+          claimedAt: "",
+        });
+        return { job: id };
+      }),
+    /** A match's seats in position order. Empty for a job that is not a match. */
+    // Copy then sort, not `toSorted`: the UI service compiles this file against
+    // ES2022, where that method does not exist.
+    seats: (job: string) =>
+      instance.seats
+        .list({ job })
+        .pipe(E.map((rows) => [...rows].sort((a, b) => a.position - b.position))),
+    /**
+     * The track a job belongs to.
+     *
+     * Read from the job, and from its submission for a row written before jobs
+     * recorded a track. Use this, and `competitionOf`, wherever code used to walk
+     * from a job to its submission to find out where it was: that walk has
+     * nothing to go through on a match.
+     */
+    trackOf: (job: string) =>
+      E.gen(function* () {
+        const entry = yield* instance.jobs.get(job);
+        if (entry.track) return yield* tracks.get(entry.track);
+        const submission = yield* submissions.get(entry.submission);
+        return yield* tracks.get(submission.track);
+      }),
+    /** The competition a job belongs to, by way of `trackOf`. */
+    competitionOf: (job: string) => jobs.trackOf(job).pipe(E.andThen(tracks.owner)),
+    /**
+     * Withdraw a job nobody has started. Answers whether it was withdrawn.
+     *
+     * Guarded on `pending`, so it loses cleanly to a runner that claimed the job
+     * a moment earlier. Without `db.claim` it does nothing and says no: a
+     * read-then-write here could overwrite `running`, and the job would go on
+     * running under a status that says it never will.
+     */
+    cancel: (job: string) =>
+      instance.jobs
+        .claim(job, { status: JobStatus.pending }, { status: JobStatus.cancelled })
+        .pipe(E.map((won) => won === true)),
     /**
      * Take a pending job, if it is still there to take.
      *
@@ -187,9 +294,7 @@ export const createParticipation = ({ hooks, instance }: Runtime, { tracks, user
       }),
     run: (job: string) =>
       E.gen(function* () {
-        const c = yield* jobs
-          .get(job)
-          .pipe(E.andThen(jobs.owner), E.andThen(submissions.owner), E.andThen(tracks.owner));
+        const c = yield* jobs.competitionOf(job);
         yield* hooks.do((h) => h.runner.setup({ job }), {
           competitions: c.id,
         });
@@ -223,6 +328,7 @@ export const createParticipation = ({ hooks, instance }: Runtime, { tracks, user
           M.when({ namespace: "open-competition-kit/namespace/submission" }, (c) =>
             submissions.get(c.owner),
           ),
+          M.when({ namespace: "open-competition-kit/namespace/track" }, (c) => tracks.get(c.owner)),
           M.exhaustive,
         ),
       (owner: typeof schemas.user.Type | typeof schemas.job.Type) =>
@@ -246,5 +352,49 @@ export const createParticipation = ({ hooks, instance }: Runtime, { tracks, user
 
   const outputs = namespaced("open-competition-kit/namespace/job/output");
 
-  return { enrolments, submissions, jobs, context, outputs };
+  /** Seats, from the submission's side: the matches an entry has been given. */
+  const seats = {
+    ...withCollectionUtilities(
+      instance.seats,
+      (seat) => submissions.get(seat.submission),
+      (submission) => instance.seats.list({ submission: submission.id }),
+    ),
+  };
+
+  const schedule = {
+    /**
+     * Whether this caller may run `runner.schedule` for a competition now.
+     *
+     * At most one caller is told yes per `everyMs`. The row is read, and if the
+     * last run is old enough the stamp is replaced under a guard on the value
+     * that was read, so of two runner services looking at the same moment one
+     * write lands and the other is told no.
+     *
+     * A lease on time rather than on a holder, because there is nothing to hand
+     * back: a service that takes it and dies has cost one interval, and the next
+     * tick anywhere takes it again.
+     */
+    lease: (competition: string, { now, everyMs }: { now: string; everyMs: number }) =>
+      E.gen(function* () {
+        const row = yield* instance.competitions.get(competition);
+        const last = row.scheduledAt ?? "";
+        if (!scheduleDue(last, now, everyMs)) return false;
+
+        const won = yield* instance.competitions.claim(
+          competition,
+          { scheduledAt: last },
+          { scheduledAt: now },
+        );
+        if (won !== undefined) return won;
+
+        warnOnceAboutLeases();
+        yield* instance.competitions.update({ id: competition, scheduledAt: now });
+        return true;
+      }),
+    /** Run every installed scheduler for one competition. */
+    run: (competition: string) =>
+      hooks.do((h) => h.runner.schedule({ competition }), { competitions: competition }),
+  };
+
+  return { enrolments, submissions, jobs, seats, schedule, context, outputs };
 };

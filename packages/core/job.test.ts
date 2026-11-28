@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { isTerminal, JobStatus, staleClaims } from "./job";
+import { isTerminal, JobStatus, scheduleDue, staleClaims } from "./job";
 
 const job = (id: string, status: string, claimedAt: string) => ({ id, status, claimedAt });
 
@@ -55,11 +55,36 @@ describe("isTerminal", () => {
     expect(isTerminal(JobStatus.done)).toBe(true);
     expect(isTerminal(JobStatus.error)).toBe(true);
     expect(isTerminal(JobStatus.skipped)).toBe(true);
+    expect(isTerminal(JobStatus.cancelled)).toBe(true);
     expect(isTerminal(JobStatus.pending)).toBe(false);
     expect(isTerminal(JobStatus.running)).toBe(false);
   });
 
   it("does not claim to recognise a status a package invented", () => {
     expect(isTerminal("queued-for-review")).toBe(false);
+  });
+});
+
+describe("scheduleDue", () => {
+  const NOW = "2026-11-29T00:00:10.000Z";
+
+  it("is due when the competition has never been scheduled", () => {
+    expect(scheduleDue("", NOW, 10_000)).toBe(true);
+  });
+
+  it("is due once a whole interval has passed, and not before", () => {
+    expect(scheduleDue("2026-11-29T00:00:00.000Z", NOW, 10_000)).toBe(true);
+    expect(scheduleDue("2026-11-29T00:00:00.001Z", NOW, 10_000)).toBe(false);
+  });
+
+  it("is not due when the stamp is ahead of this host's clock", () => {
+    // Another host with a faster clock ran it. Taking the lease here would have
+    // the slow host scheduling on every tick.
+    expect(scheduleDue("2026-11-29T00:01:00.000Z", NOW, 10_000)).toBe(false);
+  });
+
+  it("is due when the stamp cannot be read", () => {
+    // One bad write should not stop a competition scheduling for good.
+    expect(scheduleDue("yesterday", NOW, 10_000)).toBe(true);
   });
 });

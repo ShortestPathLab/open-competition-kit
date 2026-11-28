@@ -4,6 +4,24 @@ import { describeRefusals, type Refusal } from "../gate";
 export class CollectionOwnerError extends D.TaggedError("CollectionOwnerError") {}
 export class MissingContextError extends D.TaggedError("MissingContextError") {}
 export class MissingNamespaceError extends D.TaggedError("MissingNamespaceError") {}
+
+/**
+ * A match that could not be created as asked.
+ *
+ * Refused before anything is written, because a match with one seat, or with a
+ * seat from another track, is not something a runner can discover and recover
+ * from. It would be routed through the wrong competition's packages and scored
+ * as if it meant something.
+ */
+export class InvalidMatchError extends D.TaggedError("InvalidMatchError")<{
+  track: string;
+  reason: string;
+}> {
+  override get message() {
+    return `Cannot create a match on ${this.track}: ${this.reason}`;
+  }
+}
+
 export class MissingFileError extends D.TaggedError("MissingFileError")<{
   key: string;
 }> {}

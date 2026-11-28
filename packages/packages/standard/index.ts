@@ -54,7 +54,13 @@ export default {
         submissions.create({ user: args.user, body: args.body, track: args.track }),
       );
       const job = await unsafe(
-        jobs.create({ submission: submission.id, status: JobStatus.pending, claimedAt: "" }),
+        jobs.create({
+          submission: submission.id,
+          track: args.track,
+          priority: 0,
+          status: JobStatus.pending,
+          claimedAt: "",
+        }),
       );
 
       return { submission: submission.id, jobs: [job.id] };

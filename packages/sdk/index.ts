@@ -15,6 +15,8 @@ export const {
   lifecycle,
   outputs,
   machine,
+  schedule,
+  seats,
   secrets,
   submissions,
 } = kit;

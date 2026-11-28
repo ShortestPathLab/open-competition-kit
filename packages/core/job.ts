@@ -22,12 +22,24 @@ export const JobStatus = {
   error: "error",
   /** No installed runner answered for it. Terminal, and usually a config problem. */
   skipped: "skipped",
+  /**
+   * Withdrawn before any runner took it. Terminal.
+   *
+   * Written by whoever created the job, with a claim guarded on `pending`, so a
+   * job a runner has already started is never cancelled out from under it.
+   */
+  cancelled: "cancelled",
 } as const;
 
 export type JobStatus = (typeof JobStatus)[keyof typeof JobStatus];
 
 /** Statuses nothing will move a job out of, so a sweep can leave them alone. */
-export const TERMINAL: readonly string[] = [JobStatus.done, JobStatus.error, JobStatus.skipped];
+export const TERMINAL: readonly string[] = [
+  JobStatus.done,
+  JobStatus.error,
+  JobStatus.skipped,
+  JobStatus.cancelled,
+];
 
 export const isTerminal = (status: string) => TERMINAL.includes(status);
 
@@ -64,3 +76,23 @@ export const staleClaims = <T extends ClaimedJob>(held: readonly T[], before: st
   held.filter(
     (job) => job.status === JobStatus.running && job.claimedAt !== "" && job.claimedAt < before,
   );
+
+/**
+ * Whether a competition's scheduler is due to run again.
+ *
+ * The rule behind `competitions.lease`, kept apart from the write for the reason
+ * `staleClaims` is: it can be read and tested on its own, and the write is only
+ * safe if this is right.
+ *
+ * A stamp that does not parse counts as due. The alternative is a competition
+ * that never schedules again because of one bad write, with nothing to say why.
+ * A stamp in the future is not due, which matters when two hosts disagree about
+ * the time: the one running behind waits instead of taking the lease early on
+ * every tick.
+ */
+export const scheduleDue = (scheduledAt: string, now: string, everyMs: number): boolean => {
+  if (scheduledAt === "") return true;
+  const last = Date.parse(scheduledAt);
+  if (Number.isNaN(last)) return true;
+  return Date.parse(now) - last >= everyMs;
+};
