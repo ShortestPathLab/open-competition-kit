@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import type { Standings } from "./standings";
-import { describeSeat, organiserItems } from "./surfaces";
+import { describeSeat, downloads, organiserItems } from "./surfaces";
 
 const by = { field: "score", order: "desc" } as const;
 
@@ -33,9 +33,23 @@ describe("describeSeat", () => {
   });
 });
 
+describe("downloads", () => {
+  it("links each file a match kept", () => {
+    const kept = [{ case: 0, path: "/tmp/replay", file: { key: "abc", name: "case-1-replay" } }];
+    expect(downloads(kept)).toBe("[case-1-replay](/api/files/abc)");
+  });
+
+  it("is empty when nothing was kept, or what was stored is not a list", () => {
+    expect(downloads(undefined)).toBe("");
+    expect(downloads([])).toBe("");
+    expect(downloads([{ file: null }, null])).toBe("");
+  });
+});
+
 describe("organiserItems", () => {
   const stats = (over: Partial<Standings["stats"]> = {}): Standings =>
     ({
+      voids: ["job-b", "job-a"],
       stats: {
         pool: 8,
         waiting: 4,
@@ -52,7 +66,7 @@ describe("organiserItems", () => {
     }) as Standings;
 
   const warnings = (over: Partial<Standings["stats"]>) => {
-    const note = organiserItems("main", stats(over)).find((item) => item.kind === "note");
+    const note = organiserItems("main", stats(over), "duel").find((item) => item.kind === "note");
     return note && "body" in note ? (note.body ?? "") : "";
   };
 
@@ -64,6 +78,10 @@ describe("organiserItems", () => {
   it("warns when more than a tenth of matches end with no result", () => {
     expect(warnings({ rated: 80, void: 20 })).toMatch(/20 of 100 finished matches had no result/);
     expect(warnings({ rated: 95, void: 5 })).toBe("");
+  });
+
+  it("links the latest matches with no result when there is something to look into", () => {
+    expect(warnings({ suspended: 1 })).toMatch(/\[match 1\]\(\/dashboard\/duel\/jobs\/job-b\)/);
   });
 
   it("does not raise the void rate off a handful of matches", () => {

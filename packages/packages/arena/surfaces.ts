@@ -54,6 +54,21 @@ export const describeSeat = (
   return mine === 0 ? "Won" : `Placed ${mine + 1} of ${seats}`;
 };
 
+/**
+ * Links to whatever a match kept, a replay most often.
+ *
+ * The host serves a stored file to anybody seated in the match it belongs to,
+ * so the same link works for both sides and for nobody else.
+ */
+export const downloads = (kept: unknown): string => {
+  if (!Array.isArray(kept)) return "";
+  return kept
+    .map((entry) => (entry as { file?: { key?: string; name?: string } } | null)?.file)
+    .filter((file): file is { key: string; name?: string } => typeof file?.key === "string")
+    .map((file) => `[${file.name ?? "file"}](/api/files/${file.key})`)
+    .join(" ");
+};
+
 const nameOf = async (submission: string) => {
   const entry = await unsafe(submissions.get(submission)).catch(() => undefined);
   if (!entry) return "somebody";
@@ -82,10 +97,13 @@ const recentMatches = async (submission: string, arena: ArenaTrack) => {
       all.filter((other) => other.position !== seat.position).map((o) => nameOf(o.submission)),
     );
     const result = describeSeat(job.status, rows, all.length, seat.position, arena.result);
-    lines.push(`| ${others.join(", ")} | ${result} |`);
+    const kept = await unsafe(
+      outputs.get({ owner: seat.job, reference: reference.std.artifacts }),
+    ).catch(() => undefined);
+    lines.push(`| ${others.join(", ")} | ${result} | ${downloads(kept)} |`);
   }
 
-  return ["| Against | Result |", "| --- | --- |", ...lines].join("\n");
+  return ["| Against | Result | Files |", "| --- | --- | --- |", ...lines].join("\n");
 };
 
 const STATES = {
@@ -178,7 +196,11 @@ const forCompetitor = async (competition: string, user?: string): Promise<Surfac
 };
 
 /** What an organiser should be told about one track, in the order they would ask. */
-export const organiserItems = (track: string, standings: Standings): SurfaceItem[] => {
+export const organiserItems = (
+  track: string,
+  standings: Standings,
+  competition?: string,
+): SurfaceItem[] => {
   const { stats } = standings;
   const finished = stats.rated + stats.void;
   const items: SurfaceItem[] = [
@@ -225,6 +247,16 @@ export const organiserItems = (track: string, standings: Standings): SurfaceItem
     warnings.push("The track is past `games.until`. No more matches are being made.");
   }
 
+  // Where to look. A void match has no page of its own for a competitor, and
+  // its log is the only thing that says whether the referee or a bot failed.
+  const voids = standings.voids ?? [];
+  if (competition && voids.length && warnings.length) {
+    const links = voids
+      .map((job, index) => `[match ${index + 1}](/dashboard/${competition}/jobs/${job})`)
+      .join(", ");
+    warnings.push(`The most recent matches with no result: ${links}.`);
+  }
+
   if (warnings.length) {
     items.push({
       kind: "note",
@@ -245,7 +277,7 @@ export const content = surfaces({
     const items: SurfaceItem[] = [];
     for (const { track } of await arenaTracksOf(subject.competition)) {
       const standings = await readStandings(track);
-      if (standings) items.push(...organiserItems(track, standings));
+      if (standings) items.push(...organiserItems(track, standings, subject.competition));
     }
     return items;
   },

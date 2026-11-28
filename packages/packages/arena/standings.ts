@@ -46,6 +46,8 @@ export type Standings = {
    * entry that never finished a match has no line there to carry it.
    */
   suspended: string[];
+  /** The most recent matches that ended with no result, newest first, by job id. */
+  voids: string[];
   /** What the organiser's panel reports. */
   stats: {
     pool: number;
@@ -60,6 +62,9 @@ export type Standings = {
     stopped: Plan["stopped"] | null;
   };
 };
+
+/** How many void matches an organiser is pointed at. Enough to see a pattern. */
+const RECENT_VOIDS = 5;
 
 const round = (value: number) => Math.round(value * 10) / 10;
 
@@ -123,6 +128,11 @@ export const standingsOf = ({
     minGames: arena.games.min,
     rows,
     suspended: plan.suspended,
+    voids: matches
+      .filter((match) => plan.outcomes.get(match.id)?.kind === "void")
+      .toSorted((a, b) => b.createdAt - a.createdAt)
+      .slice(0, RECENT_VOIDS)
+      .map((match) => match.id),
     stats: {
       pool: plan.pool.length,
       waiting: open.filter((m) => m.status === "pending").length + plan.create.length,

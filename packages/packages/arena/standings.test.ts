@@ -29,6 +29,7 @@ const standings = (rows: Standing[], per: "entry" | "competitor" = "entry"): Sta
   minGames: 50,
   rows,
   suspended: [],
+  voids: [],
   stats: {} as Standings["stats"],
 });
 
@@ -133,6 +134,10 @@ describe("standingsOf", () => {
     });
     expect(out.rows.find((r) => r.submission === "bot")!.provisional).toBe(false);
     expect(out.rows.find((r) => r.submission === "a")!.provisional).toBe(true);
+  });
+
+  it("points at the matches that ended with no result, newest first", () => {
+    expect(stored.voids).toEqual([matches[3]!.id, matches[2]!.id]);
   });
 
   it("counts what the organiser's panel reports", () => {

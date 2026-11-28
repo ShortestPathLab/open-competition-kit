@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import sdk, { unsafe } from "@open-competition-kit/sdk";
-import { requireOwnedFile } from "@/lib/files.server";
+import { requireReadableFile } from "@/lib/files.server";
 
 /**
  * Download a stored file.
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/api/files/$")({
           const key = params._splat;
           if (!key) return new Response("Missing key", { status: 400 });
 
-          const { row } = await requireOwnedFile(key);
+          const { row } = await requireReadableFile(key);
 
           const url = await unsafe(sdk.files.link(key, "read"));
           if (url) return Response.redirect(url, 302);

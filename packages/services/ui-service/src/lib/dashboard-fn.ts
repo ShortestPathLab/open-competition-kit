@@ -179,6 +179,102 @@ const getAdminSubmission = createServerFn({ method: "GET" })
     };
   });
 
+/** One seat of a match, with whose it is and what the referee gave it. */
+export type AdminJobSeat = {
+  position: number;
+  submission: string;
+  user: string;
+  userName: string;
+  /** This seat's row of the result, once there is one. */
+  row: JsonValue;
+};
+
+/** A file a run kept, such as a replay. */
+export type AdminJobArtifact = { name: string; key: string; case: number };
+
+export type AdminJobDetail = {
+  job: SubmissionJob;
+  priority: number;
+  createdAt: string | null;
+  trackId: string;
+  trackName: string;
+  competitionName: string;
+  /** The one submission an ordinary job evaluates. Absent for a match. */
+  submission: string | null;
+  /** Empty for an ordinary job. */
+  seats: AdminJobSeat[];
+  artifacts: AdminJobArtifact[];
+};
+
+const readArtifacts = (value: JsonValue | undefined): AdminJobArtifact[] => {
+  if (!Array.isArray(value)) return [];
+  const found: AdminJobArtifact[] = [];
+  for (const entry of value) {
+    const item = entry as { case?: number; file?: { key?: string; name?: string } } | null;
+    if (!item?.file?.key) continue;
+    found.push({ key: item.file.key, name: item.file.name ?? "file", case: item.case ?? 0 });
+  }
+  return found;
+};
+
+/**
+ * Any job in a competition, by its own id.
+ *
+ * A match belongs to no one submission, so it has no place on a submission's
+ * page and needs somewhere of its own: this is where an organiser reads the log
+ * of a match that ended without a result.
+ */
+const getAdminJob = createServerFn({ method: "GET" })
+  .inputValidator(z.object({ competitionId: z.string(), jobId: z.string() }))
+  .handler(async ({ data }): Promise<AdminJobDetail | null> => {
+    await ensureAdmin();
+
+    const job = await unsafe(jobs.get(data.jobId)).catch(() => undefined);
+    if (!job) return null;
+
+    const track = await unsafe(sdk.jobs.trackOf(job.id)).catch(() => undefined);
+    // The same rule the submission page applies: a job from another competition
+    // is as absent from this one as a job that never existed.
+    if (!track || track.competition !== data.competitionId) return null;
+
+    const [competition, read, taken] = await Promise.all([
+      unsafe(sdk.competitions.get(track.competition)),
+      readJob(job),
+      unsafe(sdk.jobs.seats(job.id)),
+    ]);
+
+    const rows = Array.isArray(read.result) ? read.result : [];
+    const seats = await Promise.all(
+      taken.map(async (seat): Promise<AdminJobSeat> => {
+        const submission = await unsafe(submissions.get(seat.submission)).catch(() => undefined);
+        const user = submission
+          ? await unsafe(users.get(submission.user)).catch(() => undefined)
+          : undefined;
+        return {
+          position: seat.position,
+          submission: seat.submission,
+          user: submission?.user ?? "",
+          userName: user?.name || submission?.user || "Deleted submission",
+          row: (rows[seat.position] ?? null) as JsonValue,
+        };
+      }),
+    );
+
+    return {
+      job: read,
+      priority: job.priority ?? 0,
+      createdAt: job.createdAt ? new Date(job.createdAt).toISOString() : null,
+      trackId: track.id,
+      trackName: track.name ?? track.id,
+      competitionName: competition.name ?? competition.id,
+      submission: job.submission || null,
+      seats,
+      artifacts: readArtifacts(
+        read.outputs.find((output) => output.reference === reference.std.artifacts)?.value,
+      ),
+    };
+  });
+
 /**
  * Score this submission again, without a new submission.
  *
@@ -244,6 +340,19 @@ export function useAdminSubmission(competitionId?: string, submissionId?: string
             getSubmission({
               data: { competitionId, submissionId },
             }) as Promise<AdminSubmissionDetail | null>
+        : skipToken,
+  });
+}
+
+export function useAdminJob(competitionId?: string, jobId?: string) {
+  const getJob = useServerFn(getAdminJob);
+  return useQuery({
+    queryKey: ["dashboardJob", competitionId, jobId],
+    // Followed while it runs, as a submission's page is.
+    refetchInterval: 2000,
+    queryFn:
+      competitionId && jobId
+        ? () => getJob({ data: { competitionId, jobId } }) as Promise<AdminJobDetail | null>
         : skipToken,
   });
 }

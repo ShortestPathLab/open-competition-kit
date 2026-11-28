@@ -44,6 +44,7 @@ import { Route as CompetitionsIdSubmissionsIndexRouteImport } from './routes/com
 import { Route as CompetitionsIdLeaderboardsIndexRouteImport } from './routes/competitions/$id/leaderboards/index'
 import { Route as DashboardCompetitionIdSubmissionsSubmissionIdRouteImport } from './routes/dashboard/$competitionId/submissions/$submissionId'
 import { Route as DashboardCompetitionIdParticipantsUserRouteImport } from './routes/dashboard/$competitionId/participants/$user'
+import { Route as DashboardCompetitionIdJobsJobIdRouteImport } from './routes/dashboard/$competitionId/jobs/$jobId'
 import { Route as CompetitionsIdTracksTrackIdRouteImport } from './routes/competitions/$id/tracks/$trackId'
 import { Route as CompetitionsIdSubmissionsNewRouteImport } from './routes/competitions/$id/submissions/new'
 import { Route as CompetitionsIdLeaderboardsLeaderboardIdRouteImport } from './routes/competitions/$id/leaderboards/$leaderboardId'
@@ -234,6 +235,12 @@ const DashboardCompetitionIdParticipantsUserRoute =
     path: '/participants/$user',
     getParentRoute: () => DashboardCompetitionIdRouteRoute,
   } as any)
+const DashboardCompetitionIdJobsJobIdRoute =
+  DashboardCompetitionIdJobsJobIdRouteImport.update({
+    id: '/jobs/$jobId',
+    path: '/jobs/$jobId',
+    getParentRoute: () => DashboardCompetitionIdRouteRoute,
+  } as any)
 const CompetitionsIdTracksTrackIdRoute =
   CompetitionsIdTracksTrackIdRouteImport.update({
     id: '/tracks/$trackId',
@@ -283,6 +290,7 @@ export interface FileRoutesByFullPath {
   '/competitions/$id/leaderboards/$leaderboardId': typeof CompetitionsIdLeaderboardsLeaderboardIdRoute
   '/competitions/$id/submissions/new': typeof CompetitionsIdSubmissionsNewRoute
   '/competitions/$id/tracks/$trackId': typeof CompetitionsIdTracksTrackIdRoute
+  '/dashboard/$competitionId/jobs/$jobId': typeof DashboardCompetitionIdJobsJobIdRoute
   '/dashboard/$competitionId/participants/$user': typeof DashboardCompetitionIdParticipantsUserRoute
   '/dashboard/$competitionId/submissions/$submissionId': typeof DashboardCompetitionIdSubmissionsSubmissionIdRoute
   '/competitions/$id/leaderboards/': typeof CompetitionsIdLeaderboardsIndexRoute
@@ -320,6 +328,7 @@ export interface FileRoutesByTo {
   '/competitions/$id/leaderboards/$leaderboardId': typeof CompetitionsIdLeaderboardsLeaderboardIdRoute
   '/competitions/$id/submissions/new': typeof CompetitionsIdSubmissionsNewRoute
   '/competitions/$id/tracks/$trackId': typeof CompetitionsIdTracksTrackIdRoute
+  '/dashboard/$competitionId/jobs/$jobId': typeof DashboardCompetitionIdJobsJobIdRoute
   '/dashboard/$competitionId/participants/$user': typeof DashboardCompetitionIdParticipantsUserRoute
   '/dashboard/$competitionId/submissions/$submissionId': typeof DashboardCompetitionIdSubmissionsSubmissionIdRoute
   '/competitions/$id/leaderboards': typeof CompetitionsIdLeaderboardsIndexRoute
@@ -361,6 +370,7 @@ export interface FileRoutesById {
   '/competitions/$id/leaderboards/$leaderboardId': typeof CompetitionsIdLeaderboardsLeaderboardIdRoute
   '/competitions/$id/submissions/new': typeof CompetitionsIdSubmissionsNewRoute
   '/competitions/$id/tracks/$trackId': typeof CompetitionsIdTracksTrackIdRoute
+  '/dashboard/$competitionId/jobs/$jobId': typeof DashboardCompetitionIdJobsJobIdRoute
   '/dashboard/$competitionId/participants/$user': typeof DashboardCompetitionIdParticipantsUserRoute
   '/dashboard/$competitionId/submissions/$submissionId': typeof DashboardCompetitionIdSubmissionsSubmissionIdRoute
   '/competitions/$id/leaderboards/': typeof CompetitionsIdLeaderboardsIndexRoute
@@ -403,6 +413,7 @@ export interface FileRouteTypes {
     | '/competitions/$id/leaderboards/$leaderboardId'
     | '/competitions/$id/submissions/new'
     | '/competitions/$id/tracks/$trackId'
+    | '/dashboard/$competitionId/jobs/$jobId'
     | '/dashboard/$competitionId/participants/$user'
     | '/dashboard/$competitionId/submissions/$submissionId'
     | '/competitions/$id/leaderboards/'
@@ -440,6 +451,7 @@ export interface FileRouteTypes {
     | '/competitions/$id/leaderboards/$leaderboardId'
     | '/competitions/$id/submissions/new'
     | '/competitions/$id/tracks/$trackId'
+    | '/dashboard/$competitionId/jobs/$jobId'
     | '/dashboard/$competitionId/participants/$user'
     | '/dashboard/$competitionId/submissions/$submissionId'
     | '/competitions/$id/leaderboards'
@@ -480,6 +492,7 @@ export interface FileRouteTypes {
     | '/competitions/$id/leaderboards/$leaderboardId'
     | '/competitions/$id/submissions/new'
     | '/competitions/$id/tracks/$trackId'
+    | '/dashboard/$competitionId/jobs/$jobId'
     | '/dashboard/$competitionId/participants/$user'
     | '/dashboard/$competitionId/submissions/$submissionId'
     | '/competitions/$id/leaderboards/'
@@ -756,6 +769,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardCompetitionIdParticipantsUserRouteImport
       parentRoute: typeof DashboardCompetitionIdRouteRoute
     }
+    '/dashboard/$competitionId/jobs/$jobId': {
+      id: '/dashboard/$competitionId/jobs/$jobId'
+      path: '/jobs/$jobId'
+      fullPath: '/dashboard/$competitionId/jobs/$jobId'
+      preLoaderRoute: typeof DashboardCompetitionIdJobsJobIdRouteImport
+      parentRoute: typeof DashboardCompetitionIdRouteRoute
+    }
     '/competitions/$id/tracks/$trackId': {
       id: '/competitions/$id/tracks/$trackId'
       path: '/tracks/$trackId'
@@ -781,6 +801,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface DashboardCompetitionIdRouteRouteChildren {
+  DashboardCompetitionIdJobsJobIdRoute: typeof DashboardCompetitionIdJobsJobIdRoute
   DashboardCompetitionIdParticipantsUserRoute: typeof DashboardCompetitionIdParticipantsUserRoute
   DashboardCompetitionIdSubmissionsSubmissionIdRoute: typeof DashboardCompetitionIdSubmissionsSubmissionIdRoute
   DashboardCompetitionIdOverviewIndexRoute: typeof DashboardCompetitionIdOverviewIndexRoute
@@ -791,6 +812,7 @@ interface DashboardCompetitionIdRouteRouteChildren {
 
 const DashboardCompetitionIdRouteRouteChildren: DashboardCompetitionIdRouteRouteChildren =
   {
+    DashboardCompetitionIdJobsJobIdRoute: DashboardCompetitionIdJobsJobIdRoute,
     DashboardCompetitionIdParticipantsUserRoute:
       DashboardCompetitionIdParticipantsUserRoute,
     DashboardCompetitionIdSubmissionsSubmissionIdRoute:

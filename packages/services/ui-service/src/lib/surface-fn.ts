@@ -68,7 +68,10 @@ async function widen(subject: Subject): Promise<Subject> {
 
   if (!widened.submission && widened.job) {
     const job = await lookup(sdk.jobs.get(widened.job));
-    widened.submission = job?.submission;
+    // A match has no submission of its own. Its track is on the job, which is
+    // enough to find the competition and the packages to ask.
+    widened.submission = job?.submission || undefined;
+    widened.track ??= job?.track || undefined;
   }
 
   if (!widened.track && widened.submission) {
@@ -117,6 +120,19 @@ async function mayRead(
   if (subject.submission) {
     const submission = await lookup(sdk.submissions.get(subject.submission));
     if (!submission || submission.user !== user) return false;
+  }
+
+  // A job with no submission is a match, and is covered by nobody's row. It is
+  // readable by whoever holds one of its seats. Without this a match's id would
+  // answer to anybody who had it.
+  if (subject.job && !subject.submission) {
+    const seats = (await lookup(sdk.jobs.seats(subject.job))) ?? [];
+    let seated = false;
+    for (const seat of seats) {
+      const submission = await lookup(sdk.submissions.get(seat.submission));
+      if (submission && submission.user === user) seated = true;
+    }
+    if (!seated) return false;
   }
 
   if (subject.enrolment) {
