@@ -1,0 +1,37 @@
+{
+  "name": "@open-competition-kit/arena",
+  "version": "0.0.1",
+  "description": "Head-to-head competitions: plays entries against each other, rates them, and ranks them on a ladder.",
+  "keywords": [
+    "autograder",
+    "competition",
+    "grading",
+    "leaderboard",
+    "open-competition-kit",
+    "programming-contest"
+  ],
+  "homepage": "https://github.com/ShortestPathLab/open-competition-kit#readme",
+  "bugs": {
+    "url": "https://github.com/ShortestPathLab/open-competition-kit/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ShortestPathLab/open-competition-kit.git",
+    "directory": "packages/packages/arena"
+  },
+  "type": "module",
+  "module": "index.ts",
+  "types": "index.ts",
+  "dependencies": {
+    "@open-competition-kit/sdk": "workspace:*",
+    "jszip": "^3.10.1",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5.9.3 || ^6.0.0 || ^7.0.0"
+  }
+}
