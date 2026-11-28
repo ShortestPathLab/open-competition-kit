@@ -23,10 +23,19 @@ that explain them.
   teams into one Python process, so separate sandboxes would not help that game
   anyway, and building them means a multi-container machine. The risk is written
   into the docs instead (see [Risks](#risks)).
+- Competitors do not see match logs for now, because a match log holds every
+  seat's output. Organisers do.
+- House bots appear on the ladder by default.
+- `glicko2` is the default rating system. Its deviation drives the provisional
+  state.
 
 ## Words used below
 
 - Entry: a submission on a track that runs the arena.
+- Entrant: whoever an entry belongs to. Today that is always one user. The arena
+  finds it through a single function, `entrantOf(submission)` in `entrant.ts`,
+  so that teams ([#2](https://github.com/ShortestPathLab/open-competition-kit/issues/2)) change that function and nothing else. The settings
+  below that say "competitor" mean the entrant.
 - Match: a job that holds several submissions.
 - Seat: one submission's place in a match, numbered from 0.
 - House bot: an entry the organiser supplies. House bots fill an empty pool and
@@ -115,7 +124,10 @@ github-classic
   (`branchesFor` already returns `sha`), write `sha` into the body next to
   `owner`, `repo` and `ref`, then call `next` with the new body. A branch that
   cannot be resolved refuses the submission there, rather than failing a job
-  later.
+  later. The selection is a JSON string held inside the JSON body, and the body
+  has had three shapes over time (`selectedRefBody` in `refs.ts` reads all of
+  them), so the rewrite parses the inner value, adds `sha`, and writes it back in
+  the shape it found.
 - Download the zipball at `sha` when the body has one. Older bodies keep using
   the branch.
 - Store the archive once per submission instead of once per job: write it as a
@@ -137,6 +149,9 @@ github-classic
 - One more fallback closes an existing gap. Nothing sets `submissionSource` for a
   track that takes an uploaded file, so no runner can read those submissions
   today. When a submission body holds exactly one `FileRef`, use it.
+  [#3](https://github.com/ShortestPathLab/open-competition-kit/issues/3) tracks the whole of that bug, which also covers uploads that are not
+  zips and moving an upload's ownership to its submission. This stage does the
+  fallback, and the rest can follow separately.
 - `source.seats(job, { allow })` returns `{ position, files }` for every seat.
 
 ## Stage 3: the runner service schedules and prioritises
@@ -147,19 +162,23 @@ and [`queue.ts`](../packages/services/runner/runner-service/queue.ts).
 
 ### Scheduling
 
-A third polling worker, beside the job poll and the stale-claim sweep, runs every `OCK_RUNNER_SCHEDULE_MS` (default 10000). For each competition
-it asks `competitions.lease`, and the winner calls `runner.schedule` resolved
-through that competition's `with:` list. A competition that throws is logged
-and skipped, as `prepareRunners` does. The lease means two runner services do
-not both schedule within one interval. A tick that runs longer than the interval
-can overlap the next one on another host, so the arena re-reads pending matches
+A third polling worker, beside the job poll and the stale-claim sweep, runs
+every `OCK_RUNNER_SCHEDULE_MS` (default 10000). For each competition it asks
+`competitions.lease`, and the winner calls `runner.schedule` resolved through
+that competition's `with:` list. A competition that throws is logged and
+skipped, as `prepareRunners` does. The lease means two runner services do not
+both schedule within one interval. A tick that runs longer than the interval can
+overlap the next one on another host, so the arena re-reads pending matches
 before creating any (Stage 5).
+
+The hook is not specific to the arena. A scheduled final evaluation
+([#8](https://github.com/ShortestPathLab/open-competition-kit/issues/8)) would be its second user.
 
 ### Priority
 
-The job poll lists every pending job and awaits the whole batch before
-it looks again, so a job queued behind a batch of 50 matches waits for all 50.
-Replace that with slots:
+The job poll lists every pending job and awaits the whole batch before it looks
+again, so a job queued behind a batch of 50 matches waits for all 50. Replace
+that with slots:
 
 - `pickNext(pending, free)` sorts by `priority` descending, then `createdAt`,
   then id, and takes `free` of them. It is pure and tested on its own.
@@ -173,10 +192,21 @@ Replace that with slots:
 Solo competitions benefit as well: a fresh submission no longer waits behind a
 long batch.
 
+Priority is strict. A class of jobs that is always being topped up will hold
+back everything below it for as long as it has work, which is why the arena's
+defaults in Stage 5 put placement matches level with ordinary jobs. Jobs at the
+same priority run oldest first, so the two interleave.
+
+Choosing which runner services take which competitions' jobs
+([#9](https://github.com/ShortestPathLab/open-competition-kit/issues/9)) builds on `job.track` from Stage 1 and is not part of this plan.
+
 ## Stage 4: runner-script plays matches
 
 [`runner/script`](../packages/packages/runner/script/index.ts) keeps its three
 phases. A job with seats is a match, and the request and reply change shape.
+Its own `competitionOf` walks from the job to its submission to the track, which
+has nothing to walk through on a match, so it moves to `jobs.competitionOf` from
+Stage 1.
 
 The request in [`protocol.ts`](../packages/packages/runner/script/protocol.ts)
 gains a field and changes none, so `PROTOCOL` stays 1:
@@ -202,9 +232,18 @@ an error that names the phase. A `reduce` of `null` sums each seat's rows across
 cases. A failed case scores an empty row for every seat, as it does for a solo
 submission. The list is stored under `reference.std.output`.
 
+An empty row is not a result. A case fails when the container is killed, and a
+container is killed for the whole match, so nobody can say which seat caused
+it. The arena treats a match with any seat missing its result field as void
+(Stage 5) and never as a draw, or a losing bot could hang until the timeout to
+escape the loss. The referee has to do the attributing: enforce its own
+per-move and per-game time limits, well inside `timeoutMs`, and score the seat
+that broke them as the loser. The runner-script docs say this where they
+describe matches.
+
 A new optional `artifacts:` key lists absolute paths to take out of each
-`evaluate` run, for example `/tmp/replay-0`, which is where a replay goes. Each file that exists is
-written as a job-owned file, and the refs are recorded under
+`evaluate` run, for example `/tmp/replay-0`, which is where a replay goes. Each
+file that exists is written as a job-owned file, and the refs are recorded under
 `open-competition-kit/tag/artifacts`. This works for solo jobs too.
 
 Internally, the plan/evaluate/reduce loop takes a list of participants, one for a
@@ -221,6 +260,7 @@ number generator. The hooks load state, call them, and write the results back.
 arena/
   index.ts          the Package: hook wiring only
   config.ts         zod schemas for the track and leaderboard `arena:` blocks
+  entrant.ts        who an entry belongs to
   state.ts          loads a track's entries, matches and results
   result.ts         a match's per-seat rows to placements
   pool.ts           which entries may be matched
@@ -248,6 +288,7 @@ arena:
     max: 200 # optional; stop scheduling an entry after this many
     ongoing: false # keep matching entries past min, up to max
     queueDepth: 2 # pending or running matches per entry at once
+    maxVoids: 5 # void matches in a row before an entry is suspended
     budget: # optional ceiling for the whole track
       matches: 600
       windowMinutes: 60
@@ -259,9 +300,9 @@ arena:
     maxRepeats: 5 # meetings per pair, relaxed when the pool is too small
     mirror: false # play each pairing twice with seats swapped
   priority: # higher runs first; standard's jobs are 0
-    qualification: 20
-    placement: 10
-    ongoing: 0
+    qualification: 10
+    placement: 0
+    ongoing: -10
   rating:
     system: glicko2 # elo | glicko2 | openskill | bradley-terry
     per: entry # entry | competitor
@@ -281,14 +322,21 @@ The schema refuses combinations that mean nothing: `elo`, `glicko2` and
 `bradley-terry` with more than two seats, `pool.count` without `keep: newest`,
 `inherit` with `per: competitor`, and `max` below `min`.
 
+The priority defaults follow from the queue being strict. Placement matches sit
+at 0, level with every other competition's jobs, so a deployment that also runs
+solo competitions serves both in the order they arrived. Ongoing matches sit
+below that and only use idle capacity. Qualification sits above, because it is
+one short job that a competitor is waiting on. An organiser who raises
+`placement` above 0 is choosing to make other competitions wait.
+
 How the organiser settings map to the decisions:
 
-| Decision                       | Settings                                                                                                                              |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Rating per entry or competitor | `rating.per`, `rating.inherit`, and the board's `show`                                                                                |
-| Which entries stay in the pool | `pool.keep`, `pool.count`                                                                                                             |
-| Compute budget                 | `games.min`, `games.max`, `games.ongoing`, `games.budget`, `games.until`, plus `maxSubmissions` and `rateLimit` from `gates-standard` |
-| Queue priority                 | `priority.*`, `games.queueDepth`                                                                                                      |
+| Decision                       | Settings                                                                                                                                                |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rating per entry or competitor | `rating.per`, `rating.inherit`, and the board's `show`                                                                                                  |
+| Which entries stay in the pool | `pool.keep`, `pool.count`                                                                                                                               |
+| Compute budget                 | `games.min`, `games.max`, `games.ongoing`, `games.budget`, `games.until`, `games.maxVoids`, plus `maxSubmissions` and `rateLimit` from `gates-standard` |
+| Queue priority                 | `priority.*`, `games.queueDepth`                                                                                                                        |
 
 ### Hooks
 
@@ -304,9 +352,10 @@ qualification.
    match jobs (`jobs.list({ track })`), seats (`seats.list({ track })`) and the
    outputs of finished matches.
 2. Turn each finished match into placements by `result.field` and `result.order`.
-   A match that ended in `error` or `skipped` is void and not rated. The referee
-   is expected to score a bot that crashes as a loss, so `error` means the
-   referee or the machine failed.
+   A match is void and not rated when it ended in `error` or `skipped`, or when
+   any seat's row has no `result.field`. The referee is expected to score a bot
+   that crashes or runs out of time as the loser, so a void means the referee or
+   the machine failed, or a bot got past the referee's own limits.
 3. Compute ratings from every result, ordered by job `createdAt` then id, and
    write a snapshot to the track's context under
    `open-competition-kit/tag/arena/ratings`: the rows, the number of matches
@@ -314,6 +363,13 @@ qualification.
 4. Plan, in `plan.ts`:
    - The pool is every qualified entry the `pool` rule keeps, plus the current
      house bots.
+   - An entry whose last `games.maxVoids` matches were all void is suspended: it
+     leaves the pool and its pending matches are cancelled. A void gives no
+     rating, so without this an entry that always voids would be scheduled
+     forever, and hanging on purpose would cost nothing. A suspended entry stays
+     out until the competitor submits a new one. House bots are never suspended,
+     since a house bot that voids is the organiser's problem to see, and the
+     dashboard panel reports it.
    - Pending matches that include an entry no longer in the pool are cancelled.
    - An entry needs games when it is in placement, or when `ongoing` is set and it
      is under `max`. Entries with `queueDepth` matches already pending or running
@@ -321,7 +377,7 @@ qualification.
    - The budget counts matches created in the trailing window, and nothing is
      created after `until`.
    - Opponents come from `pairing.ts`: by rating distance with `explore` chance
-     of a random pick, skipping the same competitor unless allowed, and skipping
+     of a random pick, skipping the same entrant unless allowed, and skipping
      pairs at `maxRepeats` unless that leaves too few opponents to reach `min`.
      The dashboard panel says when it had to relax that.
    - Seat order is random, or both orders when `mirror` is set.
@@ -362,18 +418,20 @@ ag-grid, card and chart packages draw these rows unchanged.
 `surface.content` adds:
 
 - On `submission/detail`: rating, games out of `min`, wins, losses and draws,
-  whether the entry is active, retired or waiting to qualify, and its last ten
+  whether the entry is active, retired, suspended or waiting to qualify, and its
+  last ten
   matches with opponent, result and replay link. The match list is a `component`
   view registered through `surface.view`, as github-classic registers its
   repository card.
 - On `competition/you`: where the competitor's active entry sits on the ladder.
 - On `dashboard/overview`: matches pending and running, matches per hour, the
-  void rate, entries short of `min`, budget used, and any `maxRepeats` relaxation.
+  void rate, suspended entries, entries short of `min`, budget used, and any
+  `maxRepeats` relaxation.
 
 ### Ratings
 
 Each system implements one interface: results in, ordered, and a rating per unit
-out, where a unit is an entry or a competitor depending on `rating.per`.
+out, where a unit is an entry or an entrant depending on `rating.per`.
 
 - `elo`: `k` (default 32) and `initial` (1500). No deviation.
 - `glicko2`: Glickman's algorithm with each game as its own rating period.
@@ -402,7 +460,9 @@ reads are too slow.
 - Unit tests for each rating system against published or hand-computed values.
 - `pool`, `pairing` and `plan` with a seeded random number generator: constraints
   hold, budgets hold, cancellation catches retired entries, `maxRepeats` relaxes
-  only when it must.
+  only when it must, and an entry is suspended after `maxVoids` voids in a row.
+- `result.ts`: a match with a seat missing its result field is void, and equal
+  values are a draw only when every seat has one.
 - A simulation: 30 bots with hidden strengths, a fake referee that decides each
   match from those strengths, and the scheduler run tick by tick until it stops
   creating matches. Every entry reaches `min`, and the ladder's order correlates
@@ -488,14 +548,17 @@ the reply file. The referee writing its reply last narrows that, but it is not a
 security boundary. The docs say so, and suggest reviewing the code and replays of
 the top entries, and re-running matches among them, before results are final.
 
+A shared container also means a kill cannot be blamed on one seat. Voiding those
+matches and suspending entries that keep voiding (Stage 5) removes the reward
+for hanging, but it depends on the referee enforcing its own time limits.
+
 ### Compute
 
 Every entry costs about `games.min` matches. 100 competitors making 20
 submissions each at 50 games is 100,000 matches; at an estimated minute per
 capture-the-flag match and four concurrent runs, that is roughly 17 days of
-runner time. `games.budget`,
-`pool.keep` and the submission gates are how an organiser keeps that in hand,
-and the arena docs should carry this arithmetic.
+runner time. `games.budget`, `pool.keep` and the submission gates are how an
+organiser keeps that in hand, and the arena docs should carry this arithmetic.
 
 ### Snapshot lag
 
@@ -503,14 +566,6 @@ The ladder is at most one scheduling interval behind the last finished match.
 
 ### Overlapping ticks
 
-A tick longer than `OCK_RUNNER_SCHEDULE_MS` can overlap a tick
-on another runner service. Re-reading pending matches before creating any limits
-the damage to a few extra matches.
-
-## Open questions
-
-- Should competitors see the logs of their own matches? This plan says no for
-  now, since a log holds every seat's output.
-- Should house bots appear on the ladder by default? This plan says yes.
-- Which rating system should be the default? This plan picks `glicko2` for two
-  seats, because its deviation drives the provisional state.
+A tick longer than `OCK_RUNNER_SCHEDULE_MS` can overlap a tick on another runner
+service. Re-reading pending matches before creating any limits the damage to a
+few extra matches.
