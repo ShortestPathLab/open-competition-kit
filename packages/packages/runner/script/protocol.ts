@@ -34,6 +34,18 @@ export const WORK = "/ock/work";
 export const SUBMISSION = "/ock/submission";
 
 /**
+ * Where the seats of a match land, one directory each, named by position:
+ * `/ock/seats/0`, `/ock/seats/1`. A match has no single submission, so
+ * `/ock/submission` is absent and these stand in for it.
+ *
+ * Side by side in one container, which means every seat can read every other
+ * seat's files and the program's as well. Nothing here prevents that. A
+ * competition where it matters needs a machine that gives each seat a sandbox
+ * of its own, and this package does not have one to ask.
+ */
+export const SEATS = "/ock/seats";
+
+/**
  * The request, beside everything else the kit puts in. Under `/ock` rather than
  * `/tmp` so the kit injects into exactly one directory, which it creates. Injected
  * files carry the ownership of whoever runs the runner service, and a shared
@@ -70,8 +82,18 @@ export type Request = {
   params: Record<string, unknown>;
   /** The case being evaluated, as `plan` described it. Only on `evaluate`. */
   case?: unknown;
-  /** Where the submission's permitted files are. Only on `evaluate`. */
+  /** Where the submission's permitted files are. Only on `evaluate`, and never in a match. */
   submission?: { root: string; files: readonly string[] };
+  /**
+   * Every seat, in position order. Only in a match, and then on every phase, so
+   * `plan` and `reduce` know how many seats there are.
+   *
+   * `root` and `files` are there on `evaluate` alone, which is the only phase
+   * with anything on disk. No seat is named beyond its position: who is sitting
+   * in it is kept from the program, so that a referee cannot treat a known
+   * opponent differently even by accident.
+   */
+  seats?: readonly { position: number; root?: string; files?: readonly string[] }[];
   /** What every case returned, and the cases themselves. Only on `reduce`. */
   results?: readonly unknown[];
   cases?: readonly unknown[];
@@ -86,3 +108,15 @@ export type Request = {
  * ignore the other two.
  */
 export type Reply = { ok: true; value: unknown } | { ok: false; error: string };
+
+/**
+ * In a match, `evaluate` and `reduce` answer with a list holding one flat row
+ * per seat, in position order, where an ordinary evaluation answers with one
+ * row. A `reduce` of `null` adds each seat's rows up across the cases.
+ *
+ * The program is the referee. A seat that crashes, stalls or breaks a rule has
+ * to be scored as the loser by the program, inside its own time limits, because
+ * nothing outside it can tell which seat was at fault: when the phase is killed
+ * for running out of time, it is killed for every seat at once, and the case is
+ * recorded as an empty row for all of them.
+ */

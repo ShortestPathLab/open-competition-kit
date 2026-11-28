@@ -25,6 +25,15 @@ export const std = {
   output: output("default"),
 
   /**
+   * Files a job produced and kept: a replay, a rendered plot, a trace.
+   *
+   * A list of `{ case, path, file }`, where `file` is a `FileRef` owned by the
+   * job. Kept apart from `output` because a board ranks on what is in `output`,
+   * and a file is not something to rank on.
+   */
+  artifacts: `${stem}/artifacts`,
+
+  /**
    * A `FileRef` pointing at the zipped code submission.
    *
    * Prefer this. The bytes live in the `files` backend, so the archive can be

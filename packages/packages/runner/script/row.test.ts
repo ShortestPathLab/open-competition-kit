@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { row, sumOf } from "./row";
+import { row, seatRows, sumOf, sumPerSeat } from "./row";
 
 describe("row", () => {
   it("keeps a flat object of scalars", () => {
@@ -88,5 +88,61 @@ describe("sumOf", () => {
 
   it("answers for no cases at all", () => {
     expect(sumOf([])).toEqual({ cases: 0 });
+  });
+});
+
+describe("seatRows", () => {
+  it("keeps one flat row per seat, in the order given", () => {
+    expect(seatRows([{ score: 1 }, { score: 0 }], 2, "evaluate()")).toEqual([
+      { score: 1 },
+      { score: 0 },
+    ]);
+  });
+
+  it("reads nothing as an empty row for every seat", () => {
+    // What a case that was killed comes to. Nobody is blamed, because nothing
+    // survives the kill to say who should be.
+    expect(seatRows(null, 2, "case 1/1")).toEqual([{}, {}]);
+  });
+
+  it("gives each seat its own empty row, not one shared between them", () => {
+    const rows = seatRows(null, 2, "case 1/1");
+    expect(rows[0]).not.toBe(rows[1]);
+  });
+
+  it("refuses a single row, which is what an ordinary evaluation returns", () => {
+    // The mistake a program makes when it was written for one submission and is
+    // handed a match.
+    expect(() => seatRows({ score: 1 }, 2, "evaluate()")).toThrow(/one flat object per seat/);
+  });
+
+  it("refuses a list that cannot be lined up with the seats", () => {
+    expect(() => seatRows([{ score: 1 }], 2, "reduce()")).toThrow(/1 row for a match with 2 seats/);
+    expect(() => seatRows([{}, {}, {}], 2, "reduce()")).toThrow(/3 rows/);
+  });
+
+  it("names the seat whose row is the wrong shape", () => {
+    expect(() => seatRows([{ score: 1 }, { detail: { a: 1 } }], 2, "reduce()")).toThrow(
+      /seat 1 returned values/,
+    );
+  });
+});
+
+describe("sumPerSeat", () => {
+  it("adds each seat's rows up across the cases, apart from the other seat's", () => {
+    const results = [
+      [{ score: 1 }, { score: 0 }],
+      [{ score: 0.5 }, { score: 0.5 }],
+    ];
+    expect(sumPerSeat(results, 2)).toEqual([
+      { score: 1.5, cases: 2 },
+      { score: 0.5, cases: 2 },
+    ]);
+  });
+
+  it("leaves a seat with no score in any case without one", () => {
+    // Not zero. A seat that never got a result has no result, and a zero would
+    // read as a loss.
+    expect(sumPerSeat([[{}, {}]], 2)).toEqual([{ cases: 1 }, { cases: 1 }]);
   });
 });

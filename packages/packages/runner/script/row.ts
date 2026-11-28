@@ -87,6 +87,49 @@ export const row = (value: unknown, where: string): Record<string, Scalar> => {
 export const ONE_UNNAMED_CASE = [null];
 
 /**
+ * Check that a match's result is one flat row per seat, and hand it back.
+ *
+ * Nothing at all is read as an empty row for every seat, the same as it is for
+ * one submission. Anything else has to be a list as long as the match has
+ * seats, because a list of the wrong length cannot be lined up with them: a
+ * row too few and somebody has no result, and there is no telling who.
+ */
+export const seatRows = (
+  value: unknown,
+  seats: number,
+  where: string,
+): Record<string, Scalar>[] => {
+  if (value === null || value === undefined) {
+    return Array.from({ length: seats }, () => ({}));
+  }
+
+  if (!Array.isArray(value)) {
+    throw new Error(
+      `${where} returned ${describe(value)}. In a match it has to return a list with ` +
+        `one flat object per seat, in seat order.`,
+    );
+  }
+
+  if (value.length !== seats) {
+    throw new Error(
+      `${where} returned ${value.length} row${value.length === 1 ? "" : "s"} for a match ` +
+        `with ${seats} seats. It has to return exactly one per seat, in seat order.`,
+    );
+  }
+
+  return value.map((entry, position) => row(entry, `${where}, seat ${position}`));
+};
+
+/** `sumOf`, seat by seat: what a match's `reduce` would have answered. */
+export const sumPerSeat = (
+  results: readonly (readonly Record<string, Scalar>[])[],
+  seats: number,
+): Record<string, Scalar>[] =>
+  Array.from({ length: seats }, (_, position) =>
+    sumOf(results.map((perSeat) => perSeat[position] ?? {})),
+  );
+
+/**
  * Sum the numbers, and count the cases.
  *
  * Deliberately the least clever thing that produces a rankable row. Anything

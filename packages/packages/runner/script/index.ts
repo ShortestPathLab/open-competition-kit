@@ -1,13 +1,13 @@
 import sdk, {
+  files as store,
   jobs,
   JobStatus,
   machine,
   outputs,
   reference,
   source,
-  submissions,
-  tracks,
   unsafe,
+  type FileRef,
   type Package,
 } from "@open-competition-kit/sdk";
 import { config, script, type ScriptRunner } from "./config";
@@ -15,13 +15,14 @@ import {
   PROTOCOL,
   REPLY,
   REQUEST,
+  SEATS,
   SUBMISSION,
   WORK,
   type Phase,
   type Reply,
   type Request,
 } from "./protocol";
-import { ONE_UNNAMED_CASE, row, sumOf, type Scalar } from "./row";
+import { ONE_UNNAMED_CASE, row, seatRows, sumOf, sumPerSeat, type Scalar } from "./row";
 
 /**
  * Evaluating a competition with a program instead of a package.
@@ -131,6 +132,46 @@ const payload = (runner: ScriptRunner, request: Request) => {
   return files;
 };
 
+/** What goes into an `evaluate` run besides the program: who is in it, and their files. */
+type Entrants = {
+  /** How the request describes them: `submission` for one, `seats` for a match. */
+  described: Pick<Request, "submission" | "seats">;
+  /** Their files, keyed by the absolute path each lands at. */
+  files: Record<string, Uint8Array>;
+};
+
+const under = (root: string, path: string) => `${root}/${path.replace(/^\/+/, "")}`;
+
+/** One submission, laid out where an ordinary evaluation expects it. */
+const solo = (files: Readonly<Record<string, Uint8Array>>): Entrants => ({
+  // The paths go into the request as well as onto the disk, so a program is
+  // handed a list rather than a directory to go walking. A walk would find
+  // whatever else happened to be under that path, and would have to be written
+  // again in every language anybody evaluates in.
+  described: { submission: { root: SUBMISSION, files: Object.keys(files) } },
+  files: Object.fromEntries(
+    Object.entries(files).map(([path, body]) => [under(SUBMISSION, path), body]),
+  ),
+});
+
+/** Every seat of a match, each in a directory of its own. */
+const seated = (
+  seats: readonly { position: number; files: Readonly<Record<string, Uint8Array>> }[],
+): Entrants => ({
+  described: {
+    seats: seats.map(({ position, files }) => ({
+      position,
+      root: `${SEATS}/${position}`,
+      files: Object.keys(files),
+    })),
+  },
+  files: Object.fromEntries(
+    seats.flatMap(({ position, files }) =>
+      Object.entries(files).map(([path, body]) => [under(`${SEATS}/${position}`, path), body]),
+    ),
+  ),
+});
+
 /**
  * Run one phase and read the reply back out.
  *
@@ -146,26 +187,15 @@ const invoke = async (
   // Without `reply`, which is filled in below: a caller should not have to
   // repeat a path the protocol already fixes.
   request: Omit<Request, "reply">,
-  submission?: Readonly<Record<string, Uint8Array>>,
-): Promise<{ value: unknown; log: string }> => {
-  // The submission's paths go into the request as well as onto the disk, so a
-  // program is handed a list rather than a directory to go walking. A walk would
-  // find whatever else happened to be under that path, and would have to be
-  // written again in every language anybody evaluates in.
-  const described: Request = {
-    ...request,
-    reply: REPLY,
-    ...(submission
-      ? {
-          submission: { root: SUBMISSION, files: Object.keys(submission) },
-        }
-      : {}),
-  };
+  entrants?: Entrants,
+): Promise<{ value: unknown; log: string; kept: Record<string, Uint8Array> }> => {
+  const described: Request = { ...request, reply: REPLY, ...entrants?.described };
 
-  const files = payload(runner, described);
-  for (const [path, body] of Object.entries(submission ?? {})) {
-    files[`${SUBMISSION}/${path.replace(/^\/+/, "")}`] = body;
-  }
+  const files = { ...payload(runner, described), ...entrants?.files };
+
+  // Artifacts are asked for only when there are entrants, which is to say on
+  // `evaluate`. The other two phases run nothing that could have made one.
+  const wanted = entrants ? (runner.artifacts ?? []) : [];
 
   const result = await unsafe(
     machine.run({
@@ -173,7 +203,7 @@ const invoke = async (
       command: runner.command ?? [],
       files,
       cwd: WORK,
-      collect: [REPLY],
+      collect: [REPLY, ...wanted],
       timeoutMs: runner.timeoutMs,
       limits: runner.limits,
     }),
@@ -181,6 +211,12 @@ const invoke = async (
 
   const log = [result.stdout, result.stderr].filter(Boolean).join("\n").trim();
   const where = `${request.phase}${request.case === undefined ? "" : " of a case"}`;
+
+  const kept: Record<string, Uint8Array> = {};
+  for (const path of wanted) {
+    const body = result.files[path];
+    if (body?.length) kept[path] = body;
+  }
 
   const written = result.files[REPLY];
   if (!written?.length) {
@@ -211,7 +247,7 @@ const invoke = async (
     throw new Error(`The ${where} phase raised:\n${reply.error}`);
   }
 
-  return { value: reply.value, log };
+  return { value: reply.value, log, kept };
 };
 
 /** Append to the job's log, keeping the tail. */
@@ -223,21 +259,66 @@ const record = async (job: string, lines: readonly string[]) => {
   await unsafe(outputs.set({ reference: LOGS, owner: job, value: next }));
 };
 
-/** The competition a job belongs to. */
-const competitionOf = async (job: string) => {
-  const entry = await unsafe(jobs.get(job));
-  const submission = await unsafe(submissions.get(entry.submission));
-  const track = await unsafe(tracks.get(submission.track));
-  return track.competition;
+/**
+ * The competition a job belongs to.
+ *
+ * Asked of the kit, which reads it off the job. Walking from the job to its
+ * submission to the track is how this used to be done, and a match has no
+ * submission to walk through.
+ */
+const competitionOf = async (job: string) => (await unsafe(jobs.competitionOf(job))).id;
+
+type Artifact = { case: number; path: string; file: FileRef };
+
+/**
+ * Store what a case left behind, as files belonging to the job.
+ *
+ * Named after the case as well as the path, since forty cases each writing
+ * `/tmp/replay` would otherwise be forty files nobody can tell apart.
+ */
+const keep = async (
+  job: string,
+  index: number,
+  kept: Readonly<Record<string, Uint8Array>>,
+): Promise<Artifact[]> => {
+  const stored: Artifact[] = [];
+  for (const [path, body] of Object.entries(kept)) {
+    const name = path.split("/").pop() || "artifact";
+    const file = await unsafe(
+      store.write({
+        owner: job,
+        namespace: "open-competition-kit/namespace/job",
+        body,
+        name: `case-${index + 1}-${name}`,
+      }),
+    );
+    stored.push({ case: index, path, file });
+  }
+  return stored;
 };
 
+/**
+ * Plan, evaluate each case, reduce.
+ *
+ * The same three phases whether the job holds one submission or a match. What
+ * differs is who is placed in the `evaluate` runs and the shape that comes
+ * back: one row for a submission, and a list of rows, one per seat, for a
+ * match. Everything else here is shared, so a case that crashes, a log that
+ * moves as cases finish and a `reduce` with no opinion all behave the same way
+ * for both.
+ */
 const evaluate = async (job: string, runner: ScriptRunner) => {
   const built = await image(runner);
+
+  const seats = await source.seats(job, { allow: runner.submission?.allow });
+  const match = seats.length > 0;
 
   const base = {
     protocol: PROTOCOL,
     job,
     params: (runner.params ?? {}) as Record<string, unknown>,
+    // Positions only, on the phases with no files. See `Request.seats`.
+    ...(match ? { seats: seats.map(({ position }) => ({ position })) } : {}),
   };
 
   const plan = await invoke(runner, built, { ...base, phase: "plan" as Phase });
@@ -250,9 +331,17 @@ const evaluate = async (job: string, runner: ScriptRunner) => {
   const cases = plan.value ?? ONE_UNNAMED_CASE;
   await record(job, [plan.log, `Planned ${cases.length} case${cases.length === 1 ? "" : "s"}.`]);
 
-  const files = await source.files(job, { allow: runner.submission?.allow });
+  const entrants = match
+    ? seated(seats)
+    : solo(await source.files(job, { allow: runner.submission?.allow }));
 
-  const results: Record<string, Scalar>[] = [];
+  /** What one case came to: a row, or in a match a row for every seat. */
+  const shape = (value: unknown, where: string) =>
+    match ? seatRows(value, seats.length, where) : row(value, where);
+
+  const results: (Record<string, Scalar> | Record<string, Scalar>[])[] = [];
+  const artifacts: Artifact[] = [];
+
   for (const [index, item] of cases.entries()) {
     const label = `case ${index + 1}/${cases.length}`;
     try {
@@ -260,23 +349,32 @@ const evaluate = async (job: string, runner: ScriptRunner) => {
         runner,
         built,
         { ...base, phase: "evaluate", case: item },
-        files,
+        entrants,
       );
-      const flat = row(outcome.value, `evaluate() on ${label}`);
-      results.push(flat);
+      const shaped = shape(outcome.value, `evaluate() on ${label}`);
+      results.push(shaped);
+      artifacts.push(...(await keep(job, index, outcome.kept)));
       // Written as each case finishes rather than at the end, so a competitor
       // watching a long evaluation sees it move. It is also the only progress
       // there is: a run reports nothing until it exits, and this is the
       // boundary between two of them.
-      await record(job, [outcome.log, `${label}: ${JSON.stringify(flat)}`]);
+      await record(job, [outcome.log, `${label}: ${JSON.stringify(shaped)}`]);
     } catch (e) {
       // One case failing is one case scoring nothing. A suite that abandoned
       // forty cases because the third one crashed would report a total that
       // says far more about the crash than about the submission.
+      //
+      // In a match that is nothing for every seat. Whoever was at fault, the
+      // run that would have said so is gone, and an empty row is the only
+      // result that does not pick a side.
       const message = e instanceof Error ? e.message : String(e);
-      results.push({});
+      results.push(shape(null, label));
       await record(job, [`${label} failed: ${message}`]);
     }
+  }
+
+  if (artifacts.length) {
+    await unsafe(outputs.set({ reference: reference.std.artifacts, owner: job, value: artifacts }));
   }
 
   const reduced = await invoke(runner, built, {
@@ -290,9 +388,13 @@ const evaluate = async (job: string, runner: ScriptRunner) => {
   // `null` means the program has no opinion about how its cases add up, so the
   // host applies its own. A competition that only scores one thing therefore
   // never writes a reduce it does not have an opinion about.
-  if (reduced.value == null) return sumOf(results);
+  if (reduced.value == null) {
+    return match
+      ? sumPerSeat(results as Record<string, Scalar>[][], seats.length)
+      : sumOf(results as Record<string, Scalar>[]);
+  }
 
-  return row(reduced.value, "reduce()");
+  return shape(reduced.value, "reduce()");
 };
 
 export default {

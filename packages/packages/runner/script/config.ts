@@ -136,6 +136,22 @@ const shape = z
      * script, so write it.
      */
     submission: z.object({ allow: z.array(z.string()).optional() }).optional(),
+    /**
+     * Files to keep from each `evaluate` run, as absolute paths inside it.
+     *
+     * A replay, most often. A run is thrown away when it ends, so anything the
+     * program wrote is gone unless it is named here. Each path that exists
+     * afterwards is stored as a file belonging to the job. One that does not
+     * exist is skipped without complaint, since a case that crashed has no
+     * replay and has already been reported.
+     *
+     * Write them somewhere any user may write, `/tmp` for one. The work
+     * directory belongs to whoever runs the runner service, and an image with a
+     * user of its own cannot write there.
+     */
+    artifacts: z
+      .array(z.string().regex(/^\//, "an artifact path has to be absolute, e.g. /tmp/replay"))
+      .optional(),
     /** Wall-clock limit for one phase, not for the whole evaluation. */
     timeoutMs: z.number().positive().optional(),
     limits: limits.optional(),
@@ -217,6 +233,13 @@ export const config = {
         kind: "object",
         description:
           "Paths a submission may supply, as literals or globs. Everything else in the archive is discarded. Absent means take all of it.",
+      },
+      {
+        id: "artifacts",
+        label: "Files to keep",
+        kind: "object",
+        description:
+          "Absolute paths to take out of each evaluation run and keep with the job, such as a replay. A path that does not exist afterwards is skipped.",
       },
       {
         id: "timeoutMs",
