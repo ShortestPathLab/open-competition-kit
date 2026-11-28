@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import JSZip from "jszip";
-import { select } from "./source";
+import { toFileRef } from "@open-competition-kit/core";
+import { select, uploadIn } from "./source";
 
 /** The paths in an archive, in the shape `select` reads them. */
 const zip = async (paths: readonly string[]) => {
@@ -91,5 +92,26 @@ describe("select", () => {
     const loaded = await JSZip.loadAsync(await archive.generateAsync({ type: "uint8array" }));
 
     expect(Object.keys(await select(loaded))).toEqual(["a.py"]);
+  });
+});
+
+describe("uploadIn", () => {
+  const file = (key: string) => toFileRef({ key, size: 3, contentType: "application/zip" });
+
+  it("finds the one uploaded file among a form's answers", () => {
+    const body = JSON.stringify({ entry: file("a"), language: "python" });
+    expect(uploadIn(body)?.key).toBe("a");
+  });
+
+  it("finds nothing when two files were uploaded", () => {
+    // Nothing says which of them is the submission, and a guess gets evaluated.
+    const body = JSON.stringify({ entry: file("a"), report: file("b") });
+    expect(uploadIn(body)).toBeUndefined();
+  });
+
+  it("finds nothing in a body with no file, or one that is not an object", () => {
+    expect(uploadIn(JSON.stringify({ language: "python" }))).toBeUndefined();
+    expect(uploadIn(JSON.stringify("main"))).toBeUndefined();
+    expect(uploadIn("not json")).toBeUndefined();
   });
 });

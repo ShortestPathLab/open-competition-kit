@@ -170,7 +170,11 @@ export const content = surfaces({
         kind: "fact",
         id: "github/ref",
         label: "Source",
-        value: `${ref.repo} @ ${ref.ref}`,
+        // The commit as well as the branch once one is pinned, since the branch
+        // has usually moved on by the time anybody reads this.
+        value: ref.sha
+          ? `${ref.repo} @ ${ref.ref} (${ref.sha.slice(0, 7)})`
+          : `${ref.repo} @ ${ref.ref}`,
         href: ref.url,
         external: true,
       },

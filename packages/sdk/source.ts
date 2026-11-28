@@ -19,7 +19,7 @@
  * that forgets it does not fail. It scores a submission that rewrote the
  * marking scheme, and reports a number that looks fine.
  */
-import { isFile, reference } from "@open-competition-kit/core";
+import { isFile, reference, type FileRef } from "@open-competition-kit/core";
 import JSZip from "jszip";
 // Straight from `./kit` rather than through the package index, which re-exports
 // this module: importing the barrel from inside it would close a cycle, and the
@@ -27,40 +27,121 @@ import JSZip from "jszip";
 import { kit } from "./kit";
 import { cast, unsafe } from "./result";
 
+export type SourceOptions = {
+  /**
+   * Which seat of a match to read, counted from 0.
+   *
+   * Absent means the job's own submission, which is the only one an ordinary
+   * job has. A match has none of its own, so reading one without naming a seat
+   * is an error and says so.
+   */
+  seat?: number;
+};
+
 /**
- * The archive, however the integration chose to hand it over.
+ * The one uploaded file in a submission body, if there is exactly one.
  *
- * Prefers a `FileRef`, which is what an up-to-date integration writes: the bytes
- * live in the large-file backend and stream out of it, so an archive is not
- * capped by what fits in a database row. Falls back to the legacy base64 context
- * value, so jobs created before that migration still run.
+ * A form's `kind: file` field leaves a `FileRef` in the body as that field's
+ * value. With one such field there is no question which file is the
+ * submission. With several there is, and guessing would evaluate somebody's
+ * cover letter, so several is treated the same as none.
  */
-export const archive = async (job: string): Promise<Uint8Array | string> => {
-  const ref = await cast<unknown>()(
-    kit.jobs.context.get({
-      owner: job,
+export const uploadIn = (body: string): FileRef | undefined => {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    return undefined;
+  }
+  if (parsed === null || typeof parsed !== "object") return undefined;
+  const found = Object.values(parsed).filter(isFile);
+  return found.length === 1 ? found[0] : undefined;
+};
+
+/** The submission a job, or one seat of it, evaluates. */
+const submissionOf = async (job: string, seat: number | undefined): Promise<string> => {
+  if (seat === undefined) {
+    const entry = await unsafe(kit.jobs.get(job));
+    if (!entry.submission) {
+      throw new Error(
+        `Job ${job} is a match and has no submission of its own. Name the seat to ` +
+          `read: source.files(job, { seat }), or source.seats(job) for all of them.`,
+      );
+    }
+    return entry.submission;
+  }
+
+  const seats = await unsafe(kit.jobs.seats(job));
+  const taken = seats.find((entry) => entry.position === seat);
+  if (!taken) {
+    throw new Error(
+      `Job ${job} has no seat ${seat}. It has ${seats.length || "none, so it is not a match"}.`,
+    );
+  }
+  return taken.submission;
+};
+
+const bytesOf = async (ref: FileRef) => {
+  const stream = await unsafe(kit.files.read(ref));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+};
+
+/**
+ * The archive, wherever it was left.
+ *
+ * Looked for in the order the kit has stored them over time, newest home last
+ * only where an older one has to win:
+ *
+ * 1. On the job. Where an integration used to put it, once per job. Read first
+ *    so a job created before archives moved still evaluates the bytes it was
+ *    given. Skipped when a seat is named, since no match predates the move.
+ * 2. On the submission. Where an integration puts it now, once, so every job
+ *    that evaluates the submission reads the same thing.
+ * 3. On the job again, as base64 in a database row, for jobs older still.
+ * 4. In the submission body, as the one file its form uploaded.
+ */
+export const archive = async (
+  job: string,
+  options: SourceOptions = {},
+): Promise<Uint8Array | string> => {
+  const { seat } = options;
+
+  if (seat === undefined) {
+    const onJob = await cast<unknown>()(
+      kit.jobs.context.get({ owner: job, reference: reference.std.submissionSource }),
+    );
+    if (!onJob.error && isFile(onJob.value)) return bytesOf(onJob.value);
+  }
+
+  const submission = await submissionOf(job, seat);
+
+  const onSubmission = await cast<unknown>()(
+    kit.submissions.context.get({
+      owner: submission,
       reference: reference.std.submissionSource,
     }),
   );
+  if (!onSubmission.error && isFile(onSubmission.value)) return bytesOf(onSubmission.value);
 
-  if (!ref.error && isFile(ref.value)) {
-    const stream = await unsafe(kit.files.read(ref.value));
-    return new Uint8Array(await new Response(stream).arrayBuffer());
+  if (seat === undefined) {
+    const legacy = await cast<string>()(
+      kit.jobs.context.get({
+        owner: job,
+        reference: reference.std.submissionSourceCodeZipB64,
+      }),
+    );
+    if (!legacy.error && typeof legacy.value === "string") return legacy.value;
   }
 
-  const legacy = await cast<string>()(
-    kit.jobs.context.get({
-      owner: job,
-      reference: reference.std.submissionSourceCodeZipB64,
-    }),
-  );
-  if (!legacy.error && typeof legacy.value === "string") return legacy.value;
+  const { body } = await unsafe(kit.submissions.get(submission));
+  const uploaded = uploadIn(body);
+  if (uploaded) return bytesOf(uploaded);
 
   throw new Error(
-    `No source found for job ${job}. Runners look for a submission under ` +
-      `${reference.std.submissionSource}, and fall back to ` +
-      `${reference.std.submissionSourceCodeZipB64}. Neither is set, which ` +
-      `usually means no integration package claimed this submission.`,
+    `No source found for submission ${submission} (job ${job}). Runners look for ` +
+      `${reference.std.submissionSource} on the submission, and for a single uploaded ` +
+      `file in its body. Neither is there, which usually means no integration package ` +
+      `claimed this submission.`,
   );
 };
 
@@ -195,12 +276,31 @@ export const select = async (
  */
 export const files = async (
   job: string,
-  options: FilesOptions = {},
+  options: FilesOptions & SourceOptions = {},
 ): Promise<Record<string, Uint8Array>> => {
-  const source = await archive(job);
+  const source = await archive(job, { seat: options.seat });
   const zip = await JSZip.loadAsync(source, {
     // A string is the legacy base64 payload. Raw bytes come from a FileRef.
     base64: typeof source === "string",
   });
   return select(zip, options);
+};
+
+/**
+ * Every seat of a match, unpacked and filtered, in position order.
+ *
+ * The same allowlist for each seat, because the seats of a match are entries in
+ * the same competition and are held to the same rules. Empty for a job that is
+ * not a match.
+ */
+export const seats = async (
+  job: string,
+  options: FilesOptions = {},
+): Promise<{ position: number; files: Record<string, Uint8Array> }[]> => {
+  const taken = await unsafe(kit.jobs.seats(job));
+  const out: { position: number; files: Record<string, Uint8Array> }[] = [];
+  for (const { position } of taken) {
+    out.push({ position, files: await files(job, { ...options, seat: position }) });
+  }
+  return out;
 };

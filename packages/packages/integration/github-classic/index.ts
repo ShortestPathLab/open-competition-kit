@@ -1,20 +1,8 @@
-import {
-  kit,
-  lazyComponent,
-  reference,
-  unsafe,
-  views,
-  type Package,
-} from "@open-competition-kit/sdk";
+import { kit, lazyComponent, unsafe, views, type Package } from "@open-competition-kit/sdk";
 import { GITHUB_REF_SELECT_KIND, REPOSITORY_CARD } from "./constants";
-import {
-  ensureParticipantRepository,
-  githubOrg,
-  maxArchiveBytes,
-  octokit,
-  participantRepositoryName,
-} from "./github";
-import { listLatestRefsForUser, resolveSelectedRef } from "./refs";
+import { ensureParticipantRepository } from "./github";
+import { listLatestRefsForUser, pinBody } from "./refs";
+import { ensureSource } from "./source";
 import repositoryCard from "./repository-card";
 import { content } from "./surfaces";
 
@@ -57,57 +45,40 @@ export default {
       return (await next?.({ def: nextDef, user })) ?? { def: nextDef, user };
     },
   },
+  submissions: {
+    /**
+     * Pin the chosen branch to a commit before the submission is stored.
+     *
+     * Rewrites the body and passes it inward, so whatever creates the
+     * submission stores the pinned one and never sees the other.
+     */
+    submit: async (args, next) => {
+      const body = await pinBody(args.user, args.body);
+      const created = await next?.({ ...args, body });
+      if (!created) {
+        throw new Error("GitHub integration requires a submission hook.");
+      }
+      return created;
+    },
+  },
   runner: {
+    /**
+     * Make sure every submission this job evaluates has its archive stored.
+     *
+     * One submission for an ordinary job, and every seat for a match. The
+     * archive belongs to the submission, so it is downloaded once however many
+     * jobs go on to read it, and there is nothing of this package's to clean up
+     * when a job ends.
+     */
     setup: async ({ job }, next) => {
       const jobRecord = await unsafe(kit.jobs.get(job));
-      const submission = await unsafe(kit.submissions.get(jobRecord.submission));
-      const owner = await githubOrg();
-      const repo = await participantRepositoryName(submission.user);
-      const selectedRef = await resolveSelectedRef(submission.body, owner, repo);
-      const client = await octokit();
-      const { data } = await client.request("GET /repos/{owner}/{repo}/zipball/{ref}", selectedRef);
-      const archive = Buffer.from(data as ArrayBuffer);
-      const limit = await maxArchiveBytes();
+      const seats = await unsafe(kit.jobs.seats(job));
+      const wanted = seats.length ? seats.map((seat) => seat.submission) : [jobRecord.submission];
 
-      if (archive.byteLength > limit) {
-        throw new Error(`Submission archive exceeds ${limit} bytes.`);
-      }
-
-      // The archive goes to the large-file backend and the job carries only a
-      // reference. Base64 in a database row inflated it by a third, could not be
-      // streamed, and put every submission in every backup forever.
-      const ref = await unsafe(
-        kit.files.write({
-          owner: jobRecord.id,
-          namespace: "open-competition-kit/namespace/job",
-          body: archive,
-          name: `${repo}-${selectedRef.ref}.zip`,
-          contentType: "application/zip",
-        }),
-      );
-
-      await unsafe(
-        kit.jobs.context.set({
-          owner: jobRecord.id,
-          reference: reference.std.submissionSource,
-          value: ref,
-        }),
-      );
+      for (const submission of wanted) await ensureSource(submission);
 
       // Reaching the fallback means no runner is lined up behind us.
       return (await next?.({ job })) ?? { status: "prepared" };
-    },
-
-    /**
-     * The archive is per-job scratch: once the job is done nothing needs it, and
-     * leaving it behind means every re-run of every submission accumulates in the
-     * bucket forever.
-     */
-    teardown: async ({ job }, next) => {
-      await unsafe(kit.files.purge(job)).catch((e) =>
-        console.error(`[github-classic] Could not purge files for job ${job}`, e),
-      );
-      return (await next?.({ job })) ?? { status: "done" };
     },
   },
 } satisfies Package;

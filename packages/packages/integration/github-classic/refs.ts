@@ -1,32 +1,11 @@
 import { kit, unsafe } from "@open-competition-kit/sdk";
-import { z } from "zod";
-import { GITHUB_REF_FIELD_KEY, GITHUB_WEB } from "./constants";
+import { GITHUB_WEB } from "./constants";
 import { branchesFor, repositoryFor } from "./github";
+import { readSelection, writeSelection, type GithubRefSelection } from "./selection";
+
+export type { GithubRefSelection } from "./selection";
 
 export type GithubRefOption = { id: string; label: string; value: string };
-
-const githubRefSelection = z.object({
-  owner: z.string(),
-  repo: z.string(),
-  ref: z.string(),
-});
-
-export type GithubRefSelection = z.infer<typeof githubRefSelection>;
-
-const selectedRefValue = z.union([z.string(), z.object({ [GITHUB_REF_FIELD_KEY]: z.string() })]);
-
-/** Every shape a submission body has used to carry the chosen ref. */
-const selectedRefBody = z
-  .union([
-    z.string(),
-    z.object({ [GITHUB_REF_FIELD_KEY]: z.string() }),
-    z.object({ value: selectedRefValue }),
-  ])
-  .transform((body) => {
-    if (typeof body === "string") return body;
-    if (GITHUB_REF_FIELD_KEY in body) return body[GITHUB_REF_FIELD_KEY];
-    return typeof body.value === "string" ? body.value : body.value[GITHUB_REF_FIELD_KEY];
-  });
 
 export async function listLatestRefsForUser(user: string): Promise<GithubRefOption[]> {
   const { owner, repo } = await repositoryFor(user);
@@ -43,43 +22,77 @@ export async function listLatestRefsForUser(user: string): Promise<GithubRefOpti
   }));
 }
 
-function readSelectedRef(body: string): string {
-  const selectedRef = selectedRefBody.safeParse(JSON.parse(body));
-  if (selectedRef.success) return selectedRef.data;
-
-  throw new Error("GitHub submission is missing a selected ref.");
-}
-
-export async function resolveSelectedRef(
-  body: string,
-  owner: string,
-  repo: string,
-): Promise<GithubRefSelection> {
-  const selectedRef = readSelectedRef(body);
-
-  try {
-    const parsed = githubRefSelection.safeParse(JSON.parse(selectedRef));
-    if (parsed.success) return parsed.data;
-  } catch {}
-
-  return { owner, repo, ref: selectedRef };
-}
-
 /**
  * The ref a submission was taken from, or nothing when it was not taken from one.
  *
- * A submission that predates the integration, or came from a track that uploads
- * an archive, has no ref in its body. That is ordinary rather than exceptional, so
- * it reads as an absent contribution instead of a logged failure.
+ * A submission that predates the integration, came from a track that uploads an
+ * archive, or belongs to nobody with a GitHub account has no ref in its body.
+ * That is ordinary, so it reads as an absent contribution and not as a failure.
  */
+export async function selectionOf(submission: {
+  user: string;
+  body: string;
+}): Promise<GithubRefSelection | undefined> {
+  // Asked first, so a body with no ref never costs a lookup of whose it is.
+  if (!readSelection(submission.body, "", "")) return undefined;
+  const { owner, repo } = await repositoryFor(submission.user);
+  return readSelection(submission.body, owner, repo);
+}
+
+/**
+ * A submission body with the chosen branch pinned to the commit it is on now.
+ *
+ * Called while the submission is being made, which is the only moment the
+ * answer is the one the competitor meant. Left until a job runs, the branch is
+ * read whenever the queue gets to it: a push after submitting changes what is
+ * evaluated, and a submission that plays many matches over several days plays
+ * the later ones as different code.
+ *
+ * Two refusals, both made here so that they reach the competitor as the reason
+ * their submission was not taken, where a job failing later would reach them as
+ * a stack trace:
+ *
+ * - The selection has to name the competitor's own repository. The body comes
+ *   from the browser, and without this check a body naming somebody else's
+ *   repository would have their work evaluated as this competitor's.
+ * - The branch has to exist.
+ *
+ * A body with no ref is returned as it came. A track that takes an upload is
+ * not this package's to pin.
+ */
+export async function pinBody(user: string, body: string): Promise<string> {
+  if (!readSelection(body, "", "")) return body;
+
+  const mine = await repositoryFor(user);
+  const selection = readSelection(body, mine.owner, mine.repo)!;
+
+  if (selection.owner !== mine.owner || selection.repo !== mine.repo) {
+    throw new Error(
+      `This submission names ${selection.owner}/${selection.repo}, which is not your ` +
+        `repository. Choose a branch of ${mine.owner}/${mine.repo}.`,
+    );
+  }
+
+  const branches = await branchesFor(mine.owner, mine.repo);
+  const branch = branches.find(({ name }) => name === selection.ref);
+  if (!branch) {
+    throw new Error(
+      `${mine.owner}/${mine.repo} has no branch called ${selection.ref}. It may have ` +
+        `been deleted since the form loaded. Reload and choose again.`,
+    );
+  }
+
+  return writeSelection(body, { ...selection, sha: branch.sha });
+}
+
+/** Where to read about a submission's source: the commit when pinned, else the branch. */
 export async function refOfSubmission(id: string) {
   const submission = await unsafe(kit.submissions.get(id));
-  const { owner, repo } = await repositoryFor(submission.user);
-  const selected = await resolveSelectedRef(submission.body, owner, repo).catch(() => undefined);
+  const selected = await selectionOf(submission).catch(() => undefined);
   if (!selected) return undefined;
 
   return {
     ...selected,
-    url: `${GITHUB_WEB}/${selected.owner}/${selected.repo}/tree/${selected.ref}`,
+    url: `${GITHUB_WEB}/${selected.owner}/${selected.repo}/tree/${selected.sha ?? selected.ref}`,
   };
 }

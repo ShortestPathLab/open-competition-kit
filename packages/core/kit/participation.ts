@@ -83,6 +83,11 @@ export const createParticipation = ({ hooks, instance }: Runtime, { tracks, user
       (track) => instance.submissions.list({ track: track.id }),
     ),
     /**
+     * What is kept about a submission for as long as the submission exists: its
+     * source archive, most of all, which every job that evaluates it reads.
+     */
+    context: namespaced("open-competition-kit/namespace/submission"),
+    /**
      * Ask the gate chain whether this user may submit, without submitting.
      *
      * Seeded with an empty list: core contributes no refusals of its own, so every
