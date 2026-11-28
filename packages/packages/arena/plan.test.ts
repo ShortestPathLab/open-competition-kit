@@ -24,6 +24,18 @@ describe("planTrack", () => {
     for (const count of perEntry.values()) expect(count).toBeLessThanOrEqual(4);
   });
 
+  it("spreads an entry's games over its opponents before repeating one", () => {
+    // Whatever the seed, with the random picks that `explore` makes turned off.
+    // Chance alone would give the same opponent twice a third of the time.
+    const settings = { games: { min: 2 }, pairing: { explore: 0 } };
+    for (let seed = 1; seed <= 20; seed++) {
+      const out = plan([entry("a"), entry("b"), entry("c")], [], settings, seed);
+      const forA = out.create.filter(({ seats }) => seats.includes("a"));
+      const opponents = forA.slice(0, 2).map(({ seats }) => seats.find((id) => id !== "a"));
+      expect(new Set(opponents).size).toBe(2);
+    }
+  });
+
   it("makes nothing for a pool of one", () => {
     expect(plan([entry("a")], []).create).toEqual([]);
   });

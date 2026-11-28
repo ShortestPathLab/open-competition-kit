@@ -47,9 +47,10 @@ export type PairingContext = {
  * fifteen games, and an entry stuck short of its minimum for good is worse than
  * one that has played the same opponent a sixth time.
  *
- * Among those left, the pick is from the few nearest in rating, at random, so
- * the same close pair is not chosen every time. With probability `explore` it
- * is from everybody. Close games say the most about each rating, and the
+ * Among those left, the pick is from the few nearest in rating, taking whoever
+ * the entry has met least, so its games are spread over its neighbours and the
+ * same close pair is not chosen every time. With probability `explore` it is
+ * from everybody, at random. Close games say the most about each rating, and the
  * occasional distant one is what ties the top of the ladder to the bottom.
  */
 export const opponentsFor = (
@@ -101,7 +102,15 @@ export const opponentsFor = (
               (a.id < b.id ? -1 : 1),
           )
           .slice(0, NEAREST);
-    const picked = from[Math.floor(rng() * from.length)]!;
+    // Among the nearest, whoever this entry has met least, and at random between
+    // those. Left to chance alone, three games against a pool of three can all
+    // be against the same opponent, and a rating built on one opponent says
+    // little about the others.
+    const fewest = Math.min(...from.map((other) => meetings.of(entry.id, other.id)));
+    const fresh = anybody
+      ? from
+      : from.filter((other) => meetings.of(entry.id, other.id) === fewest);
+    const picked = fresh[Math.floor(rng() * fresh.length)]!;
     opponents.push(picked);
     left.splice(left.indexOf(picked), 1);
   }
