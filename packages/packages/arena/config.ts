@@ -213,9 +213,12 @@ const arenaShape = z
     const repeated = ids.find((id, index) => ids.indexOf(id) !== index);
     if (repeated) refuse(["house"], `two house bots are called ${repeated}`);
   })
+  // Whatever this returns has to be something it would accept. Core writes the
+  // parsed block back over the one in the config, so the block is parsed again
+  // every time it is read, and a default filled in here that the checks above
+  // refuse would make a valid config invalid on its second reading.
   .transform((arena) => ({
     ...arena,
-    pool: { ...arena.pool, count: arena.pool.count ?? 1 },
     rating: {
       ...arena.rating,
       // On unless said otherwise, where it can mean anything.

@@ -11,11 +11,26 @@ describe("arenaTrack", () => {
     const arena = defaults();
     expect(arena.seats).toBe(2);
     expect(arena.qualify).toBe(true);
-    expect(arena.pool).toEqual({ keep: "latest", count: 1 });
+    expect(arena.pool).toEqual({ keep: "latest" });
     expect(arena.games).toMatchObject({ min: 50, ongoing: false, queueDepth: 2, maxVoids: 5 });
     expect(arena.rating).toMatchObject({ system: "glicko2", per: "entry", inherit: true });
     expect(arena.result).toEqual({ field: "score", order: "desc" });
     expect(arena.house).toEqual([]);
+  });
+
+  it("accepts its own output, since core parses the block again each time it is read", () => {
+    const blocks = [
+      {},
+      { pool: { keep: "newest", count: 3 } },
+      { rating: { per: "competitor" } },
+      { seats: 4, rating: { system: "openskill" } },
+      { games: { min: 5, max: 9, ongoing: true, until: "2027-06-01T09:00:00+10:00" } },
+      { house: [{ id: "baseline", files: { "bot.py": "pass" } }] },
+    ];
+    for (const block of blocks) {
+      const once = defaults(block);
+      expect(arenaTrack.parse(once)).toEqual(once);
+    }
   });
 
   it("puts placement level with ordinary jobs, so it shares the queue with them", () => {

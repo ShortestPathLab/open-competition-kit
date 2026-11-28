@@ -3,6 +3,7 @@ import { omit } from "es-toolkit";
 import { access } from "../config/access";
 import { flow } from "../utils/flow";
 import { withCollectionUtilities, withMergeConfig } from "./collection-utils";
+import { createNamespacedContext } from "./context-store";
 import { CollectionOwnerError } from "./errors";
 import type { Runtime } from "./runtime";
 
@@ -25,7 +26,7 @@ export const createEntities = ({ config, hooks, instance }: Runtime) => {
     () => instance.users.list({}),
   );
 
-  const tracks = flow(
+  const trackRows = flow(
     instance.tracks,
     (c) => withMergeConfig(c, (id) => access({ competitions: { tracks: id } }, config)),
     (c) =>
@@ -35,6 +36,15 @@ export const createEntities = ({ config, hooks, instance }: Runtime) => {
         (competition) => c.list({ competition: competition.id }),
       ),
   );
+
+  const tracks = {
+    ...trackRows,
+    /**
+     * What a package keeps about a whole track and not about anything in it: a
+     * standing worked out from every result on the track, for one.
+     */
+    context: createNamespacedContext(instance)("open-competition-kit/namespace/track"),
+  };
 
   const forms = {
     get: (id: string) =>

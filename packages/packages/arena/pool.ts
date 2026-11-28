@@ -69,7 +69,7 @@ export const poolOf = (
     arena.pool.keep === "all"
       ? Number.POSITIVE_INFINITY
       : arena.pool.keep === "newest"
-        ? arena.pool.count
+        ? (arena.pool.count ?? 1)
         : 1;
 
   for (const held of mine.values()) {
