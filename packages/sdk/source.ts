@@ -41,10 +41,14 @@ export type SourceOptions = {
 /**
  * The one uploaded file in a submission body, if there is exactly one.
  *
- * A form's `kind: file` field leaves a `FileRef` in the body as that field's
- * value. With one such field there is no question which file is the
- * submission. With several there is, and guessing would evaluate somebody's
- * cover letter, so several is treated the same as none.
+ * A form's `kind: file` field leaves a `FileRef` in the body. Where it sits
+ * depends on the form: a form with that one field and nothing else submits the
+ * reference as the whole body, and a form with several fields submits an object
+ * with the reference as one of its values. Both are read here.
+ *
+ * With one file there is no question which is the submission. With several
+ * there is, and guessing would evaluate somebody's cover letter, so several is
+ * treated the same as none.
  */
 export const uploadIn = (body: string): FileRef | undefined => {
   let parsed: unknown;
@@ -53,6 +57,7 @@ export const uploadIn = (body: string): FileRef | undefined => {
   } catch {
     return undefined;
   }
+  if (isFile(parsed)) return parsed;
   if (parsed === null || typeof parsed !== "object") return undefined;
   const found = Object.values(parsed).filter(isFile);
   return found.length === 1 ? found[0] : undefined;

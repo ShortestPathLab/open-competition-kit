@@ -103,6 +103,12 @@ describe("uploadIn", () => {
     expect(uploadIn(body)?.key).toBe("a");
   });
 
+  it("finds the file when it is the whole body", () => {
+    // What a form with a single file field submits. Found by submitting through
+    // the real form, which the hand-written bodies in earlier tests never did.
+    expect(uploadIn(JSON.stringify(file("a")))?.key).toBe("a");
+  });
+
   it("finds nothing when two files were uploaded", () => {
     // Nothing says which of them is the submission, and a guess gets evaluated.
     const body = JSON.stringify({ entry: file("a"), report: file("b") });
