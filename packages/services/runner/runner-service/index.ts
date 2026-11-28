@@ -5,6 +5,7 @@ import {
   jobs,
   JobStatus,
   lifecycle,
+  schedule,
   type Job,
   unsafe,
 } from "@open-competition-kit/sdk";
@@ -12,7 +13,7 @@ import { stat } from "node:fs/promises";
 import { createConfigWatch } from "./config-watch";
 import { DEFAULT_IDLE_TOLERANCE_MS, reportOn, serveHealth } from "./health";
 import { createPollingWorker } from "./polling";
-import { concurrencyFrom, mapWithLimit, settleStatus } from "./queue";
+import { concurrencyFrom, createDispatcher, settleStatus } from "./queue";
 
 const IDLE_TOLERANCE_MS = (() => {
   const raw = process.env.OCK_RUNNER_IDLE_TOLERANCE_MS;
@@ -37,6 +38,22 @@ const STALE_CLAIM_MS = (() => {
 })();
 
 const SWEEP_POLL_MS = 60_000;
+
+/**
+ * How often each competition's schedulers are asked whether there is work to
+ * create.
+ *
+ * Also the length of the lease, so this is the shortest gap between two runs of
+ * `runner.schedule` for one competition across every runner service on the
+ * database. Ten seconds is short enough that a competitor does not notice the
+ * wait for a first match, and long enough that a scheduler reading a whole
+ * track's history is not doing it continuously.
+ */
+const SCHEDULE_MS = (() => {
+  const raw = process.env.OCK_RUNNER_SCHEDULE_MS;
+  const parsed = raw ? Number(raw) : Number.NaN;
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 10_000;
+})();
 
 /**
  * How often to look at the config file.
@@ -90,12 +107,47 @@ async function processRunnableJob(job: Job) {
   }
 }
 
-export async function pollAndProcessSubmissions() {
-  const runnableJobs = await getRunnableJobs();
+/**
+ * The jobs this service is running, and the choice of which to run next.
+ *
+ * A poll starts as many as there are free slots, highest priority first, and
+ * comes back without waiting for them.
+ */
+const dispatcher = createDispatcher<Job>({
+  concurrency: CONCURRENCY,
+  list: getRunnableJobs,
+  run: processRunnableJob,
+  onError(error, job) {
+    console.error(`[runner-service] job ${job.id} could not be settled`, error);
+  },
+});
 
-  if (runnableJobs.length === 0) return;
+export const pollAndProcessSubmissions = dispatcher.poll;
 
-  await mapWithLimit(runnableJobs, CONCURRENCY, processRunnableJob);
+/**
+ * Ask every competition's schedulers whether there is work to create.
+ *
+ * Each competition is asked only if this service wins its lease, so with
+ * several runner services on one database a competition is scheduled by one of
+ * them per interval, whichever asks first.
+ *
+ * One competition failing does not stop the rest, for the reason `prepareRunners`
+ * gives: the others are still schedulable, and a scheduler that throws is that
+ * competition's problem to read in the log.
+ */
+export async function scheduleCompetitions() {
+  const c = await unsafe(config.get());
+
+  for (const competition of c.competitions) {
+    try {
+      const mine = await unsafe(
+        schedule.lease(competition.id, { now: new Date().toISOString(), everyMs: SCHEDULE_MS }),
+      );
+      if (mine) await unsafe(schedule.run(competition.id));
+    } catch (error) {
+      console.error(`runner-service could not schedule ${competition.id}`, error);
+    }
+  }
 }
 
 /**
@@ -167,7 +219,7 @@ async function stampOf(path: string) {
  * running against the config it read and leaves it there, rather than exiting
  * and taking the evaluations with it.
  */
-async function watchConfigFile(worker: ReturnType<typeof createPollingWorker>) {
+async function watchConfigFile(work: { busy: () => boolean; drain: () => void }) {
   const support = await unsafe(lifecycle.support());
 
   if (!support.restartable) {
@@ -181,8 +233,8 @@ async function watchConfigFile(worker: ReturnType<typeof createPollingWorker>) {
     intervalMs: CONFIG_POLL_MS,
     poll: createConfigWatch({
       stamp: () => stampOf(path),
-      busy: () => worker.busy(),
-      drain: () => worker.stop(),
+      busy: work.busy,
+      drain: work.drain,
       restart: () => unsafe(lifecycle.restart()),
     }),
     onError(error) {
@@ -222,6 +274,24 @@ export async function startBasicRunner() {
 
   worker.start();
 
+  const scheduler = createPollingWorker({
+    intervalMs: SCHEDULE_MS,
+    poll: scheduleCompetitions,
+    onError(error) {
+      console.error("runner-service could not run the schedulers", error);
+    },
+  });
+
+  scheduler.start();
+
+  // A poll returns as soon as it has started what it chose, so the worker is
+  // idle while jobs run. Whether there is work in hand is the dispatcher's to
+  // say, and a scheduler part way through creating jobs counts as well.
+  const busy = () => worker.busy() || dispatcher.busy() || scheduler.busy();
+
+  // The health report asks about the poll loop alone, as it always has. It goes
+  // round every two seconds now whatever is running, so a growing gap means the
+  // loop itself has stopped.
   const health = serveHealth(() =>
     reportOn(Date.now() - lastPollAt, worker.busy(), IDLE_TOLERANCE_MS),
   );
@@ -236,9 +306,18 @@ export async function startBasicRunner() {
 
   sweeper.start();
 
-  const watcher = await watchConfigFile(worker);
+  const watcher = await watchConfigFile({
+    busy,
+    // The scheduler first. Left running it would go on creating jobs that this
+    // service has just stopped taking.
+    drain: () => {
+      scheduler.stop();
+      worker.stop();
+    },
+  });
 
   const stop = () => {
+    scheduler.stop();
     worker.stop();
     sweeper.stop();
     watcher?.stop();

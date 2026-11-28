@@ -53,31 +53,104 @@ export const settleStatus = (
   return reported;
 };
 
+/** Enough of a job row to decide where it stands in the queue. */
+export type Queued = { id: string; priority?: number | null; createdAt?: Date | string | null };
+
+const instant = (value: Queued["createdAt"]) => {
+  if (value instanceof Date) return value.getTime();
+  if (typeof value === "string") return Date.parse(value) || 0;
+  return 0;
+};
+
 /**
- * Run every item, never more than `limit` at a time.
+ * Which pending jobs to start, given how many slots are free.
  *
- * `Promise.all` over the whole pending list is what this replaces. That starts
- * one container per queued job simultaneously, so forty submissions near a
- * deadline is forty containers, and the memory limit each one respects
- * individually says nothing about what forty of them do to the host.
+ * Highest priority first, and oldest first within a priority. The id settles
+ * what is left, so two runner services looking at the same queue reach for the
+ * same jobs in the same order and the claim decides between them, where a
+ * random tiebreak would have them start different jobs and both think they had
+ * taken the next one.
  *
- * Workers pull from a shared cursor rather than taking a fixed slice each,
- * because evaluations are not equal in length and a static split leaves workers
- * idle while one of them grinds through the slow half.
+ * Strict, and deliberately so: nothing at a lower priority starts while
+ * something higher is waiting. Fairness between kinds of work is the business
+ * of whoever assigns the priorities, and the way to share a queue is to put two
+ * kinds of job at the same number.
+ *
+ * A row with no priority counts as 0. One written before the column existed
+ * reads that way from the database already, and a backend that hands back
+ * nothing for it should not send the job to the back of the queue.
  */
-export const mapWithLimit = async <T>(
-  items: readonly T[],
-  limit: number,
-  run: (item: T) => Promise<void>,
-): Promise<void> => {
-  let cursor = 0;
-  const worker = async () => {
-    for (;;) {
-      const index = cursor++;
-      const item = items[index];
-      if (index >= items.length || item === undefined) return;
-      await run(item);
+export const pickNext = <T extends Queued>(pending: readonly T[], free: number): T[] => {
+  if (free <= 0) return [];
+  return pending
+    .toSorted(
+      (a, b) =>
+        (b.priority ?? 0) - (a.priority ?? 0) ||
+        instant(a.createdAt) - instant(b.createdAt) ||
+        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+    )
+    .slice(0, free);
+};
+
+type DispatcherOptions<T extends Queued> = {
+  /** How many jobs may be in flight at once. */
+  concurrency: number;
+  /** Everything waiting to be run, in any order. */
+  list: () => Promise<readonly T[]>;
+  /** Run one job to the end. Expected to settle its own failures. */
+  run: (job: T) => Promise<void>;
+  onError?: (error: unknown, job: T) => void;
+};
+
+/**
+ * Keep up to `concurrency` jobs running, choosing again every time it is asked.
+ *
+ * What this replaces listed the queue, ran all of it a few at a time, and only
+ * then looked again. A job that arrived a second after the list was taken
+ * waited for the whole batch, however urgent it was and however many slots came
+ * free in the meantime. With fifty matches queued that is fifty matches between
+ * a competitor pressing submit and anything happening.
+ *
+ * Here a poll starts only as many jobs as there are free slots and returns
+ * without waiting for them. The next poll sees the queue as it is then, so the
+ * order is decided as late as it can be and a new arrival competes on its
+ * priority with everything still waiting.
+ *
+ * `poll` resolves once the chosen jobs have been started, not once they have
+ * finished. `busy` is the thing to ask about work still running.
+ */
+export const createDispatcher = <T extends Queued>({
+  concurrency,
+  list,
+  run,
+  onError = console.error,
+}: DispatcherOptions<T>) => {
+  const inFlight = new Map<string, Promise<void>>();
+
+  const poll = async () => {
+    const free = concurrency - inFlight.size;
+    if (free <= 0) return;
+
+    // Still listed as pending for the moment between starting a job and its
+    // claim landing, so the ones already started are taken out by hand.
+    const waiting = (await list()).filter((job) => !inFlight.has(job.id));
+
+    for (const job of pickNext(waiting, free)) {
+      const running = run(job)
+        .catch((error) => onError(error, job))
+        .finally(() => inFlight.delete(job.id));
+      inFlight.set(job.id, running);
     }
   };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+
+  return {
+    poll,
+    /** Whether any job this dispatcher started has yet to finish. */
+    busy: () => inFlight.size > 0,
+    inFlight: () => inFlight.size,
+    /** Resolves when everything now in flight has finished. For tests and shutdown. */
+    idle: async () => {
+      while (inFlight.size > 0) await Promise.all(inFlight.values());
+    },
+  };
 };
