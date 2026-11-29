@@ -251,7 +251,7 @@ export function SubmitButton(props: SubmitButtonProps) {
 
   return (
     <div className="mt-5 flex">
-      <Button type="submit" {...submitButtonProps}>
+      <Button type="submit" size="lg" className="h-10 px-5" {...submitButtonProps}>
         {submitText}
       </Button>
     </div>
