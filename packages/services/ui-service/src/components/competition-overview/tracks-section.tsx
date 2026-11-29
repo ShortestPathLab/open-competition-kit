@@ -29,9 +29,7 @@ export function TracksSection({
           <ArrowRight />
         </Button>
       </div>
-      <p className="text-sm text-muted-foreground">
-        Participation happens at the track level. Pick one to see its rules and standings.
-      </p>
+      <p className="text-sm text-muted-foreground">Pick one to see its rules and standings.</p>
       {tracks.length > 0 ? (
         <div className="grid gap-3 sm:grid-cols-2">
           {tracks.slice(0, PREVIEW_COUNT).map((track) => (

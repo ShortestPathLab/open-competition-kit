@@ -136,7 +136,7 @@ export function RunCard({
       </div>
       {/* No job id. "Run 2" is what somebody calls this when they ask about it,
           and the strip is already ordered, so the cuid was only ever noise. */}
-      <p className="mt-1.5 truncate font-mono text-xs text-muted-foreground">{outcome}</p>
+      <p className="mt-1.5 truncate text-xs text-muted-foreground">{outcome}</p>
     </button>
   );
 }

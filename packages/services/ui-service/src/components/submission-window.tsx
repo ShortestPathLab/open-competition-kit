@@ -119,10 +119,7 @@ export function WindowStatus({
       </StatusPill>
       <p className="mt-1.5 text-xs text-muted-foreground">{summary}</p>
       {next?.at ? (
-        <time
-          dateTime={next.at}
-          className="mt-0.5 block font-mono text-[11px] text-muted-foreground/80"
-        >
+        <time dateTime={next.at} className="mt-0.5 block text-xs text-muted-foreground/80">
           {formatInstant(next.at)}
         </time>
       ) : null}
@@ -148,14 +145,16 @@ export function SubmissionWindowSummary({ reports }: { reports: readonly GateRep
   if (!reports.length) return null;
 
   return (
-    <div className="flex flex-col gap-2 text-sm">
+    <dl className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card text-sm">
       {reports.map((report) => (
-        <div key={report.gate} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <StatusPill tone={STATE_TONES[report.state]}>{report.label}</StatusPill>
-          {report.detail ? <span className="text-muted-foreground">{report.detail}</span> : null}
+        <div key={report.gate} className="flex items-center justify-between gap-4 px-4 py-3">
+          <dt className="min-w-0 text-muted-foreground">{report.detail ?? report.label}</dt>
+          <dd className="shrink-0">
+            <StatusPill tone={STATE_TONES[report.state]}>{report.label}</StatusPill>
+          </dd>
         </div>
       ))}
-    </div>
+    </dl>
   );
 }
 

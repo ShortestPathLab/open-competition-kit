@@ -47,7 +47,7 @@ function ChartPanel({
       <PanelHeader>
         <PanelTitle>{title}</PanelTitle>
         {!empty && note ? (
-          <span className="font-mono text-xs text-muted-foreground tabular-nums">{note}</span>
+          <span className="text-xs text-muted-foreground tabular-nums">{note}</span>
         ) : null}
       </PanelHeader>
       {empty ? (

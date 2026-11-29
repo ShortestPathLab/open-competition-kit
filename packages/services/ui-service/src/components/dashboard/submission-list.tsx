@@ -28,7 +28,7 @@ function BodySummaryLine({ summary }: { summary: BodySummary }) {
 
   return (
     <span className="mt-0.5 flex items-baseline gap-x-2 text-xs text-muted-foreground">
-      {file ? <span className="min-w-0 truncate font-mono">{file}</span> : null}
+      {file ? <span className="min-w-0 truncate">{file}</span> : null}
       {facts.map((fact, index) => (
         <Fragment key={`${fact.label}-${index}`}>
           {file || index > 0 ? (
@@ -77,7 +77,7 @@ function SubmissionRowLink({
         </span>
       </span>
 
-      <span className="hidden text-right font-mono text-sm text-muted-foreground tabular-nums sm:block">
+      <span className="hidden text-right text-sm text-muted-foreground tabular-nums sm:block">
         {row.runs}
       </span>
 

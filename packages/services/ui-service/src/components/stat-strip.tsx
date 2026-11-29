@@ -64,7 +64,7 @@ export function Stat({ label, value, emphasis = false, tone, className }: StatPr
       </div>
       <div
         className={cn(
-          "mt-1.5 font-mono text-xl font-semibold tracking-tight tabular-nums",
+          "mt-1.5 text-xl font-semibold tracking-tight tabular-nums",
           tone ? TONE_VALUES[tone] : emphasis ? "text-primary" : "text-foreground",
         )}
       >

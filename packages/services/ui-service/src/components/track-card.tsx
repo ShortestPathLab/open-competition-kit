@@ -110,7 +110,7 @@ export function TrackCard({
                 <Check className="size-3.5 text-success" />
                 Entered
               </span>
-              <span className="mt-1 block font-mono text-xs text-muted-foreground">
+              <span className="mt-1 block text-xs text-muted-foreground">
                 {submissions} submission{submissions === 1 ? "" : "s"}
               </span>
             </>

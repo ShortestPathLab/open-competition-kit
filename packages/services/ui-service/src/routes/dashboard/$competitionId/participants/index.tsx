@@ -19,7 +19,7 @@ function ParticipantsPage() {
         competitionId={competitionId}
         competitionName={activity?.name}
         title="Participants"
-        description="Everybody who has entered a track in this competition."
+        description="Everyone who has entered a track."
         meta={<ActivityStats totals={activity?.totals} />}
       />
       <PageBody>

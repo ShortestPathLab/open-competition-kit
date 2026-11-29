@@ -35,9 +35,7 @@ function CompetitionSubmissionCreatePage() {
         trail={[{ label: "Submissions", section: "submissions" }]}
         title="New submission"
         description={
-          track
-            ? `Entering ${track.name}. Scoring runs on its own once you submit, and the result posts to the public leaderboard.`
-            : "Scoring runs on its own once you submit, and the result posts to the public leaderboard."
+          track ? `Entering ${track.name}. Scored automatically.` : "Scored automatically."
         }
       />
       <PageBody>

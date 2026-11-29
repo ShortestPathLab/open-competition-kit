@@ -28,7 +28,7 @@ function ParticipantRowLink({
             an organiser would write to. Shown only when it says something the
             name did not. */}
         {participant.user !== participant.userName ? (
-          <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">
+          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
             {participant.user}
           </span>
         ) : null}
@@ -40,11 +40,11 @@ function ParticipantRowLink({
           : participant.tracks.map((track) => track.name).join(", ")}
       </span>
 
-      <span className="hidden text-right font-mono text-sm tabular-nums sm:block">
+      <span className="hidden text-right text-sm tabular-nums sm:block">
         {participant.submissions}
       </span>
 
-      <span className="hidden text-right font-mono text-sm text-muted-foreground tabular-nums sm:block">
+      <span className="hidden text-right text-sm text-muted-foreground tabular-nums sm:block">
         {participant.runs}
       </span>
 

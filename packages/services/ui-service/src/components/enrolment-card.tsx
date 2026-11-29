@@ -16,7 +16,7 @@ interface EnrolmentCardProps {
 
 export function EnrolmentCard({
   isSignedIn,
-  isLoading,
+  isLoading: _isLoading,
   isEnrolled,
   enrolAction,
   submitAction,
@@ -51,31 +51,18 @@ export function EnrolmentCard({
             {status.icon}
             <span>{status.label}</span>
           </div>
-          {!isLoading && (
-            <p className="mt-2 text-sm text-muted-foreground">
-              {isSignedIn
-                ? isEnrolled
-                  ? "You're participating in this track."
-                  : "You're not yet participating in this track."
-                : "Sign in to participate."}
-            </p>
-          )}
         </div>
         <div className="flex flex-col justify-center w-full p-6 flex-3">
           {isSignedIn ? (
             <div className="flex items-center justify-between gap-4">
-              <div className="text-sm">
-                {isEnrolled
-                  ? "You can submit to this track and review future results."
-                  : "Enrol in this track to unlock submissions and participation."}
-              </div>
+              <div className="text-sm">{isEnrolled ? "Ready to submit." : "Enrol to submit."}</div>
               <div className="flex  items-start gap-3">
                 {isEnrolled ? submitAction : enrolAction}
               </div>
             </div>
           ) : (
             <div className="flex gap-4 justify-between items-center ">
-              <p className="text-sm">Sign in to enrol in this track and create submissions.</p>
+              <p className="text-sm">Sign in to enrol.</p>
               <div className="flex items-center gap-3">
                 {signInAction ?? <Button>Sign in</Button>}
               </div>

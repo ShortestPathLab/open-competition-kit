@@ -6,9 +6,9 @@ export function RulesPanel({ track }: { track: TrackSummary | undefined }) {
   return (
     <MarkdownPanel
       title={track?.name ?? "Rules"}
-      description={track?.description ?? "Select a track to review its rules."}
+      description={track?.description ?? "Choose a track to see its rules."}
       markdown={track?.rules}
-      fallback="No rules have been published for this track yet."
+      fallback="No rules published."
     />
   );
 }

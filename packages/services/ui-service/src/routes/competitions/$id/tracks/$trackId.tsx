@@ -89,11 +89,7 @@ function TrackDetailsPage() {
           layout="inline"
         />
 
-        <MarkdownPanel
-          title="Rules"
-          markdown={track.rules}
-          fallback="No rules have been published for this track yet."
-        />
+        <MarkdownPanel title="Rules" markdown={track.rules} fallback="No rules published." />
       </PageBody>
     </>
   );

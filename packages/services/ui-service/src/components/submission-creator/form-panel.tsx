@@ -26,7 +26,7 @@ export function FormPanel({
 
       {formIsError ? (
         <p className="text-sm font-medium text-destructive">
-          {messageOf(formError, "Submission form failed to load.")}
+          {messageOf(formError, "The form failed to load.")}
         </p>
       ) : null}
 
@@ -39,19 +39,12 @@ export function FormPanel({
         />
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3">
-        {mutation.isPending ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Creating submission.
-          </div>
-        ) : null}
-        <p className="text-sm text-muted-foreground">
-          {mutation.isPending
-            ? "Submission will be created shortly."
-            : `Submission will be created for ${trackName}.`}
-        </p>
-      </div>
+      {mutation.isPending ? (
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          Submitting
+        </div>
+      ) : null}
 
       {mutation.isError ? (
         <p className="text-sm font-medium text-destructive">
@@ -60,7 +53,7 @@ export function FormPanel({
       ) : null}
 
       {mutation.isSuccess ? (
-        <p className="text-sm text-muted-foreground">Submission created for {trackName}.</p>
+        <p className="text-sm text-muted-foreground">Submitted to {trackName}.</p>
       ) : null}
     </div>
   );

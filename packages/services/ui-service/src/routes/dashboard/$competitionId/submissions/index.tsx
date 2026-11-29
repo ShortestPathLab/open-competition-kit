@@ -19,7 +19,7 @@ function AdminSubmissionsPage() {
         competitionId={competitionId}
         competitionName={activity?.name}
         title="Submissions"
-        description="Every entry across this competition's tracks, newest first."
+        description="Newest first."
         meta={<ActivityStats totals={activity?.totals} />}
       />
       <PageBody>

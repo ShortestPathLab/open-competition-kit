@@ -52,13 +52,17 @@ export function SubmissionCreator({ competition, initialTrackId }: SubmissionCre
             <NoTrackChosen />
           ) : (
             <>
-              <ReadinessCard
-                competitionId={competition.id}
-                track={selectedTrack}
-                isSignedIn={isSignedIn}
-                isLoading={enrollmentLoading}
-                isEnrolled={isEnrolled}
-              />
+              {/* Only while there is something left to do. An enrolled
+                  competitor came here to submit, and the form says they can. */}
+              {isSignedIn && isEnrolled ? null : (
+                <ReadinessCard
+                  competitionId={competition.id}
+                  track={selectedTrack}
+                  isSignedIn={isSignedIn}
+                  isLoading={enrollmentLoading}
+                  isEnrolled={isEnrolled}
+                />
+              )}
 
               {/* Above the form rather than beside it: how to prepare a
                   submission is worth reading before filling one in, and the rail

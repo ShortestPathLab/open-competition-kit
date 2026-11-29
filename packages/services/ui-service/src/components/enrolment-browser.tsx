@@ -120,7 +120,7 @@ export function EnrolmentRow({
 
       <div className="text-sm text-muted-foreground">
         {result ? result.label : "Submissions"}
-        <b className="mt-0.5 block font-mono text-base font-semibold text-foreground tabular-nums">
+        <b className="mt-0.5 block text-base font-semibold text-foreground tabular-nums">
           {result ? formatScore(result.value) : enrolment.submissions.length}
         </b>
       </div>
@@ -235,7 +235,7 @@ export function EnrolmentBrowser({
                   </PanelTitle>
                   <p className="text-xs text-muted-foreground">{group.competition.organiser}</p>
                 </div>
-                <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                   {group.enrolments.length} {group.enrolments.length === 1 ? "track" : "tracks"}{" "}
                   &middot; {group.submissions}{" "}
                   {group.submissions === 1 ? "submission" : "submissions"}

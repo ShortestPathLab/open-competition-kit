@@ -42,7 +42,6 @@ function CompetitionSubmissionsPage() {
         competitionName={competition.name}
         title="Your submissions"
         crumb="Submissions"
-        description="Everything you have entered here, and a way back into the track it went to."
         actions={
           <Button
             size="lg"
@@ -73,7 +72,7 @@ function CompetitionSubmissionsPage() {
           isLoading={submissionsLoading}
           outcomes={outcomes}
           outcomesLoading={outcomesLoading}
-          emptyDescription="Enrol in a track and create a submission to start building your history."
+          emptyDescription="Enrol in a track, then submit."
         />
       </PageBody>
     </>

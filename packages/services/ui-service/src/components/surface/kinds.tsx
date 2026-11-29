@@ -1,11 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Check, Copy, ExternalLink } from "lucide-react";
+import { Check, CircleCheck, CircleDashed, CircleX, Copy, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { SurfaceAction, SurfaceItem, SurfaceNote } from "@open-competition-kit/sdk/surface";
-import { BUTTON_VARIANTS, ICONS, NOTE_TITLE_TONES, NOTE_TONES, STEP_DOTS } from "./tokens";
+import { BUTTON_VARIANTS, ICONS, NOTE_TITLE_TONES, NOTE_TONES, STEP_TONES } from "./tokens";
 
 /**
  * A contributed link. A plain anchor either way: an internal href is rare, and
@@ -75,7 +75,19 @@ export function Note({
   );
 }
 
-/** A label and a value, shaped like the boxes in the competition rail. */
+/**
+ * A run of facts, as the rows of one card, so their labels share a left edge
+ * and their values a right one.
+ */
+export function FactList({ children }: { children: React.ReactNode }) {
+  return (
+    <dl className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+      {children}
+    </dl>
+  );
+}
+
+/** A label and a value, as one row of a `FactList`. */
 export function Fact({
   label,
   value,
@@ -88,21 +100,21 @@ export function Fact({
   external?: boolean;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 rounded-lg bg-secondary px-3 py-2.5">
-      <span className="text-[0.68rem] font-medium tracking-wide text-muted-foreground uppercase">
-        {label}
-      </span>
-      {href ? (
-        <a
-          className="truncate text-sm font-medium underline-offset-4 hover:underline"
-          href={href}
-          {...(external ? { target: "_blank", rel: "noreferrer noopener" } : {})}
-        >
-          {value}
-        </a>
-      ) : (
-        <span className="truncate text-sm font-medium">{value}</span>
-      )}
+    <div className="flex items-baseline justify-between gap-4 px-4 py-3">
+      <dt className="shrink-0 text-sm text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 truncate text-right text-sm font-medium tabular-nums">
+        {href ? (
+          <a
+            className="underline-offset-4 hover:underline"
+            href={href}
+            {...(external ? { target: "_blank", rel: "noreferrer noopener" } : {})}
+          >
+            {value}
+          </a>
+        ) : (
+          value
+        )}
+      </dd>
     </div>
   );
 }
@@ -163,6 +175,13 @@ export function Code({
   );
 }
 
+const STEP_ICONS = { ok: CircleCheck, pending: CircleDashed, blocked: CircleX } as const;
+
+function StepIcon({ state }: { state: keyof typeof STEP_ICONS }) {
+  const Icon = STEP_ICONS[state];
+  return <Icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", STEP_TONES[state])} />;
+}
+
 export function Checklist({
   title,
   steps,
@@ -176,14 +195,7 @@ export function Checklist({
       <ul className="flex flex-col gap-2.5">
         {steps.map((step) => (
           <li key={step.label} className="flex items-start gap-2.5">
-            <span
-              aria-hidden
-              className={cn(
-                "mt-1.5 size-1.5 shrink-0 rounded-full",
-                STEP_DOTS[step.state],
-                step.state === "pending" && "motion-safe:animate-pulse",
-              )}
-            />
+            <StepIcon state={step.state} />
             <span className="min-w-0">
               <span className="block text-sm font-medium">{step.label}</span>
               {step.detail ? (

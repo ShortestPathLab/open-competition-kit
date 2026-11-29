@@ -76,7 +76,7 @@ function ResultCell({ outcome, loading }: { outcome?: SubmissionOutcome; loading
     return (
       <span
         className={cn(
-          "justify-self-end font-mono text-sm font-semibold tabular-nums",
+          "justify-self-end text-sm font-semibold tabular-nums",
           tone === "success" && "text-success",
         )}
       >
@@ -112,7 +112,7 @@ function BodySummaryLine({ summary }: { summary: BodySummary }) {
 
   return (
     <span className="mt-0.5 flex items-baseline gap-x-2 text-sm text-muted-foreground">
-      {file ? <span className="min-w-0 truncate font-mono text-foreground">{file}</span> : null}
+      {file ? <span className="min-w-0 truncate text-foreground">{file}</span> : null}
       {facts.map((fact, index) => (
         <Fragment key={`${fact.label}-${index}`}>
           {file || index > 0 ? (
@@ -176,7 +176,7 @@ function SubmissionRow({
         </span>
       ) : null}
 
-      <span className="hidden text-right font-mono text-sm text-muted-foreground tabular-nums sm:block">
+      <span className="hidden text-right text-sm text-muted-foreground tabular-nums sm:block">
         {outcome?.runs ?? 0}
       </span>
 

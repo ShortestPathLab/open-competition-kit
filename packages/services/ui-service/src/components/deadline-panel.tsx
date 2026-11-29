@@ -36,12 +36,10 @@ function useNow() {
 function ClockUnit({ value, label }: { value?: number; label: string }) {
   return (
     <div className="text-center">
-      <div className="font-mono text-2xl font-semibold leading-none tabular-nums">
+      <div className="text-3xl font-semibold leading-none tracking-tight tabular-nums">
         {value === undefined ? "--" : String(value).padStart(2, "0")}
       </div>
-      <div className="mt-1.5 font-mono text-[0.6rem] uppercase tracking-[0.14em] text-muted-foreground">
-        {label}
-      </div>
+      <div className="mt-1.5 text-xs text-muted-foreground">{label}</div>
     </div>
   );
 }
@@ -49,24 +47,11 @@ function ClockUnit({ value, label }: { value?: number; label: string }) {
 function MilestoneRow({ milestone }: { milestone: Milestone }) {
   return (
     <div className="flex items-center justify-between gap-3 text-sm">
-      <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
-        <span
-          aria-hidden
-          className={cn(
-            "size-1.5 shrink-0 rounded-full",
-            milestone.past
-              ? "bg-muted-foreground/40"
-              : milestone.state === "ok"
-                ? "bg-success"
-                : "bg-warning",
-          )}
-        />
-        <span className="truncate">{milestone.label}</span>
-      </span>
+      <span className="min-w-0 truncate text-muted-foreground">{milestone.label}</span>
       <time
         dateTime={milestone.at}
         className={cn(
-          "shrink-0 font-mono text-xs tabular-nums",
+          "shrink-0 text-sm font-medium tabular-nums",
           milestone.past ? "text-muted-foreground" : "text-foreground",
         )}
       >

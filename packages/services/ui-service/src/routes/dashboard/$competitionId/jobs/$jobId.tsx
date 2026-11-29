@@ -18,7 +18,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { ValueTree } from "@/components/value-tree";
 import { useAdminJob, type AdminJobDetail } from "@/lib/dashboard-fn";
 
 export const Route = createFileRoute("/dashboard/$competitionId/jobs/$jobId")({
@@ -87,7 +86,7 @@ function AdminJobPage() {
           <>
             <span className="block text-foreground">
               {match ? "Match" : "Evaluation"} on {detail.trackName}
-              {detail.createdAt ? `, created ${formatWhen(detail.createdAt)} UTC` : ""}
+              {detail.createdAt ? `, ${formatWhen(detail.createdAt)} UTC` : ""}
             </span>
             <CopyId value={detail.job.id} />
           </>
@@ -109,15 +108,13 @@ function AdminJobPage() {
 
         {detail.submission ? (
           <p className="text-sm text-muted-foreground">
-            This job evaluates one submission.{" "}
             <Link
               className="text-foreground underline underline-offset-4"
               to="/dashboard/$competitionId/submissions/$submissionId"
               params={{ competitionId, submissionId: detail.submission }}
             >
-              Read it on the submission's page
+              Open the submission
             </Link>
-            , with its other runs.
           </p>
         ) : null}
 
@@ -135,6 +132,18 @@ function AdminJobPage() {
   );
 }
 
+/** The plain values of a seat's result, which become that seat's columns. */
+function cellsOf(row: AdminJobDetail["seats"][number]["row"]): Record<string, string> {
+  if (row === null || typeof row !== "object" || Array.isArray(row)) return {};
+  return Object.fromEntries(
+    Object.entries(row)
+      .filter(([, value]) => value === null || typeof value !== "object")
+      .map(([key, value]) => [key, String(value)]),
+  );
+}
+
+const titleOf = (key: string) => key.charAt(0).toUpperCase() + key.slice(1);
+
 function SeatsPanel({
   competitionId,
   seats,
@@ -142,38 +151,54 @@ function SeatsPanel({
   competitionId: string;
   seats: AdminJobDetail["seats"];
 }) {
+  const cells = seats.map((seat) => cellsOf(seat.row));
+  const columns = [...new Set(cells.flatMap((cell) => Object.keys(cell)))];
+
   return (
     <Panel>
       <PanelHeader>
         <PanelTitle>Seats</PanelTitle>
-        <span className="font-mono text-xs text-muted-foreground">{seats.length}</span>
       </PanelHeader>
-      <PanelBody className="space-y-3">
-        {seats.map((seat) => (
-          <div key={seat.position} className="rounded-lg border border-border p-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="text-sm font-medium">
-                <span className="mr-2 font-mono text-xs text-muted-foreground">
-                  Seat {seat.position}
-                </span>
-                {seat.userName}
-              </p>
-              <Link
-                className="text-sm text-muted-foreground underline underline-offset-4"
-                to="/dashboard/$competitionId/submissions/$submissionId"
-                params={{ competitionId, submissionId: seat.submission }}
-              >
-                Their submission
-              </Link>
-            </div>
-            {seat.row === null ? (
-              <p className="mt-2 text-sm text-muted-foreground">No result for this seat.</p>
-            ) : (
-              <ValueTree className="mt-2" value={seat.row} />
-            )}
-          </div>
-        ))}
-      </PanelBody>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-border text-left text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              <th className="w-16 px-5 py-2.5 font-medium">Seat</th>
+              <th className="px-5 py-2.5 font-medium">Competitor</th>
+              {columns.map((column) => (
+                <th key={column} className="px-5 py-2.5 text-right font-medium">
+                  {titleOf(column)}
+                </th>
+              ))}
+              <th className="px-5 py-2.5" />
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {seats.map((seat, index) => (
+              <tr key={seat.position}>
+                <td className="px-5 py-3 text-muted-foreground tabular-nums">
+                  {seat.position + 1}
+                </td>
+                <td className="px-5 py-3 font-medium">{seat.userName}</td>
+                {columns.map((column) => (
+                  <td key={column} className="px-5 py-3 text-right tabular-nums">
+                    {cells[index]?.[column] ?? <span className="text-muted-foreground">None</span>}
+                  </td>
+                ))}
+                <td className="px-5 py-3 text-right">
+                  <Link
+                    className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                    to="/dashboard/$competitionId/submissions/$submissionId"
+                    params={{ competitionId, submissionId: seat.submission }}
+                  >
+                    Submission
+                  </Link>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Panel>
   );
 }
@@ -182,8 +207,8 @@ function ArtifactsPanel({ artifacts }: { artifacts: AdminJobDetail["artifacts"] 
   return (
     <Panel>
       <PanelHeader>
-        <PanelTitle>Files kept from this run</PanelTitle>
-        <span className="font-mono text-xs text-muted-foreground">{artifacts.length}</span>
+        <PanelTitle>Files</PanelTitle>
+        <span className="text-xs text-muted-foreground tabular-nums">{artifacts.length}</span>
       </PanelHeader>
       <PanelBody className="space-y-2">
         {artifacts.map((artifact) => (

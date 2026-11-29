@@ -73,6 +73,9 @@ export function readBody(body: string): BodyReadout {
     return wholeBody(decodeValue(parsed as JsonValue), body);
   }
 
+  // A form whose only field is a file submits the file as the whole body.
+  if (asFile(parsed as JsonValue)) return wholeBody(parsed as JsonValue, body);
+
   const fields = Object.entries(parsed as Record<string, JsonValue>).map(([key, value]) => {
     const decoded = decodeValue(value);
     return {

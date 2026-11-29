@@ -33,7 +33,6 @@ function AdminOverviewPage() {
         competitionId={competitionId}
         competitionName={activity?.name}
         title={`Welcome back, ${session?.user?.name ?? "organiser"}`}
-        description="How your competition is going right now."
         actions={
           <Button
             variant="outline"
@@ -41,7 +40,7 @@ function AdminOverviewPage() {
             className="h-10 px-5"
             render={<Link to="/competitions/$id" params={{ id: competitionId }} />}
           >
-            View as a competitor
+            Competitor view
             <ArrowUpRight className="size-4" />
           </Button>
         }
@@ -75,9 +74,7 @@ function AdminOverviewPage() {
           <SectionHeader
             title="Latest submissions"
             description={
-              rows.length > RECENT
-                ? `The ${RECENT} most recent of ${rows.length}.`
-                : "Everything entered so far, newest first."
+              rows.length > RECENT ? `The ${RECENT} most recent of ${rows.length}.` : undefined
             }
             actions={
               rows.length > RECENT ? (
@@ -103,8 +100,7 @@ function AdminOverviewPage() {
 
         <section className="flex flex-col gap-4">
           <SectionHeader
-            title="Who is competing"
-            description="The people who have entered, ordered by who submitted most recently."
+            title="Participants"
             actions={
               <Button
                 variant="outline"
@@ -130,7 +126,7 @@ function AdminOverviewPage() {
                 className="rounded-full border border-border px-3 py-1 text-sm transition-colors hover:bg-muted"
               >
                 {participant.userName}
-                <span className="ml-1.5 font-mono text-xs text-muted-foreground tabular-nums">
+                <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">
                   {participant.submissions}
                 </span>
               </Link>

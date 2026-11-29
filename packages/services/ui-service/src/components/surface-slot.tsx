@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import type { Subject, SurfaceContext, SurfaceItem } from "@open-competition-kit/sdk/surface";
 import { authClient } from "@/lib/auth-client";
 import { useSurface } from "@/lib/surface-fn";
-import { ActionButton, Checklist, Code, Fact, Note } from "./surface/kinds";
+import { ActionButton, Checklist, Code, Fact, FactList, Note } from "./surface/kinds";
 import { View } from "./surface/view";
 
 /**
@@ -51,27 +51,34 @@ function Item({
 }
 
 /**
- * Consecutive actions, as one row.
+ * Consecutive actions as one row, and consecutive facts as one card.
  *
  * Two packages each contributing a button should read as a row of buttons rather
- * than a column of them, and grouping is the only way to know which are adjacent
- * once weights have been applied.
+ * than a column of them, and four facts should read as one aligned list. Grouping
+ * is the only way to know which are adjacent once weights have been applied.
  */
+type Action = Extract<SurfaceItem, { kind: "action" }>;
+type FactItem = Extract<SurfaceItem, { kind: "fact" }>;
+
 type Run =
-  | { actions: Extract<SurfaceItem, { kind: "action" }>[]; item?: never }
-  | { item: SurfaceItem; actions?: never };
+  | { actions: Action[]; facts?: never; item?: never }
+  | { facts: FactItem[]; actions?: never; item?: never }
+  | { item: SurfaceItem; actions?: never; facts?: never };
 
 function runsOf(items: readonly SurfaceItem[]): Run[] {
   const runs: Run[] = [];
 
   for (const item of items) {
-    if (item.kind !== "action") {
-      runs.push({ item });
-      continue;
-    }
     const last = runs.at(-1);
-    if (last?.actions) last.actions.push(item);
-    else runs.push({ actions: [item] });
+    if (item.kind === "action") {
+      if (last?.actions) last.actions.push(item);
+      else runs.push({ actions: [item] });
+    } else if (item.kind === "fact") {
+      if (last?.facts) last.facts.push(item);
+      else runs.push({ facts: [item] });
+    } else {
+      runs.push({ item });
+    }
   }
 
   return runs;
@@ -115,6 +122,12 @@ export function SurfaceSlot({
               <Item key={action.id} item={action} context={context} full={full} />
             ))}
           </div>
+        ) : run.facts ? (
+          <FactList key={`facts-${index}`}>
+            {run.facts.map((fact) => (
+              <Item key={fact.id} item={fact} context={context} full={full} />
+            ))}
+          </FactList>
         ) : (
           <Item key={run.item.id} item={run.item} context={context} full={full} />
         ),

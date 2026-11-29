@@ -16,19 +16,9 @@ const TONE_STYLES: Record<PillTone, string> = {
   unknown: "border-border bg-muted text-muted-foreground",
 };
 
-const DOT_STYLES: Record<PillTone, string> = {
-  success: "bg-success",
-  destructive: "bg-destructive",
-  pending: "bg-warning",
-  unknown: "bg-muted-foreground",
-};
-
 /**
- * A state, as a dot and a word.
- *
- * The dot is a span rather than an icon so a state that is still moving can
- * pulse without a second element, and so every tone lines up on one baseline
- * whatever its label says.
+ * A state, as a tinted word. The colour carries the tone, so there is no dot
+ * beside it saying the same thing twice.
  */
 export function StatusPill({
   tone,
@@ -43,15 +33,15 @@ export function StatusPill({
   children: ReactNode;
 }) {
   return (
-    <Badge variant="outline" className={cn("gap-1.5 px-2 py-0.5", TONE_STYLES[tone], className)}>
-      <span
-        aria-hidden
-        className={cn(
-          "size-1.5 rounded-full",
-          DOT_STYLES[tone],
-          pulse && "motion-safe:animate-pulse",
-        )}
-      />
+    <Badge
+      variant="outline"
+      className={cn(
+        "gap-1.5 px-2 py-0.5",
+        TONE_STYLES[tone],
+        pulse && "motion-safe:animate-pulse",
+        className,
+      )}
+    >
       {children}
     </Badge>
   );

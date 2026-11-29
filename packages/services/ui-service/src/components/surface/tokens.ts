@@ -41,10 +41,10 @@ export const NOTE_TITLE_TONES = {
   danger: "text-destructive",
 } as const;
 
-export const STEP_DOTS = {
-  ok: "bg-success",
-  pending: "bg-warning",
-  blocked: "bg-destructive",
+export const STEP_TONES = {
+  ok: "text-success",
+  pending: "text-warning",
+  blocked: "text-destructive",
 } as const;
 
 export const BUTTON_VARIANTS = {

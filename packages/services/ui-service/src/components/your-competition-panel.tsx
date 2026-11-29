@@ -117,7 +117,8 @@ export function YourCompetitionPanel({
 
         {entered > 0 ? (
           <Button
-            className="w-full"
+            size="lg"
+            className="h-10 w-full"
             render={
               <Link
                 to="/competitions/$id/submissions/new"
@@ -131,7 +132,8 @@ export function YourCompetitionPanel({
           </Button>
         ) : soleTrackId ? (
           <Button
-            className="w-full"
+            size="lg"
+            className="h-10 w-full"
             render={
               <Link
                 to="/competitions/$id/enrol"
@@ -145,7 +147,8 @@ export function YourCompetitionPanel({
           </Button>
         ) : (
           <Button
-            className="w-full"
+            size="lg"
+            className="h-10 w-full"
             render={<Link to="/competitions/$id/tracks" params={{ id: competitionId }} />}
           >
             Enter a track

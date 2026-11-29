@@ -26,7 +26,6 @@ export function ResultPanel({
     <Panel>
       <PanelHeader>
         <PanelTitle>{job && runNumber ? `Result from run ${runNumber}` : "Result"}</PanelTitle>
-        <span className="font-mono text-xs text-muted-foreground">tag/output/default</span>
       </PanelHeader>
       {!job || !readout.present ? (
         <PanelBody className="py-8 text-center">
@@ -53,7 +52,7 @@ export function ResultPanel({
                   className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground"
                 >
                   {entry.label}{" "}
-                  <b className="font-mono font-semibold text-foreground">
+                  <b className="font-semibold text-foreground tabular-nums">
                     {formatResultValue(entry.value)}
                   </b>
                 </span>
@@ -68,7 +67,7 @@ export function ResultPanel({
                 className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-b border-border px-3 py-2.5 last:border-b-0"
               >
                 <span className="text-sm">{score.label}</span>
-                <span className="font-mono text-sm font-semibold tabular-nums">
+                <span className="text-sm font-semibold tabular-nums">
                   {formatScore(score.value)}
                 </span>
                 {/* One ceiling for the whole run, so every row is drawn to the same
@@ -86,7 +85,7 @@ export function ResultPanel({
             {readout.headline ? (
               <div className="mt-1 flex items-center justify-between gap-4 rounded-lg bg-muted px-3 py-2.5">
                 <span className="text-sm font-semibold">{readout.headline.label}</span>
-                <span className="font-mono text-lg font-semibold text-primary tabular-nums">
+                <span className="text-lg font-semibold text-primary tabular-nums">
                   {formatScore(readout.headline.value)}
                 </span>
               </div>
@@ -98,7 +97,7 @@ export function ResultPanel({
               </div>
             ))}
           </PanelBody>
-          <RawDisclosure label="Raw output value" value={job.result} />
+          <RawDisclosure label="Raw output" value={job.result} />
         </>
       )}
     </Panel>
@@ -110,9 +109,11 @@ export function LogsPanel({ job }: { job?: SubmissionJob }) {
     <Panel>
       <PanelHeader>
         <PanelTitle>Logs</PanelTitle>
-        <span className="font-mono text-xs text-muted-foreground">
-          {job?.logs.length ? `${job.logs.length} lines` : "tag/logs"}
-        </span>
+        {job?.logs.length ? (
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {job.logs.length} {job.logs.length === 1 ? "line" : "lines"}
+          </span>
+        ) : null}
       </PanelHeader>
       {job?.logs.length ? (
         <LogConsole lines={job.logs} />
@@ -120,9 +121,7 @@ export function LogsPanel({ job }: { job?: SubmissionJob }) {
         <PanelBody className="py-8 text-center">
           <p className="text-sm font-medium">{job ? "No logs for this run" : "No logs yet"}</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {job
-              ? "The runner for this track does not write log lines yet."
-              : "Logs appear here once a run starts."}
+            {job ? "This runner writes no logs." : "They appear once a run starts."}
           </p>
         </PanelBody>
       )}
@@ -138,7 +137,7 @@ export function OtherOutputsPanel({ job }: { job: SubmissionJob }) {
     <Panel>
       <PanelHeader>
         <PanelTitle>Other outputs</PanelTitle>
-        <span className="font-mono text-xs text-muted-foreground">{job.outputs.length}</span>
+        <span className="text-xs text-muted-foreground tabular-nums">{job.outputs.length}</span>
       </PanelHeader>
       <PanelBody className="space-y-3">
         {job.outputs.map((output) => (

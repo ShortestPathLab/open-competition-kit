@@ -41,7 +41,7 @@ export function CompetitionCard({
         </div>
         <p className="mt-0.5 text-sm text-muted-foreground">{organiser}</p>
         {trackCount !== undefined ? (
-          <p className="mt-3 border-t border-border pt-3 font-mono text-xs tabular-nums text-muted-foreground">
+          <p className="mt-3 border-t border-border pt-3 text-xs tabular-nums text-muted-foreground">
             {trackCount} {trackCount === 1 ? "track" : "tracks"}
           </p>
         ) : null}

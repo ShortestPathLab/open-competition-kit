@@ -90,7 +90,7 @@ function LeaderboardsPage() {
         // With one board, the title is singular and the count is dropped. The
         // board keeps its own heading and anchor below.
         title={leaderboards.length === 1 ? "Leaderboard" : "Leaderboards"}
-        description="Public standings, rebuilt from every submission that has been scored."
+        description="Public standings."
         meta={
           leaderboards.length > 1 ? (
             <HeaderStats>

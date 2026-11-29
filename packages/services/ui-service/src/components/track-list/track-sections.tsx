@@ -78,7 +78,7 @@ export function TrackSections({
       <section key={section.key} className="flex flex-col gap-3">
         <h2 className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           {section.label}
-          <span className="font-mono tracking-normal">{section.rows.length}</span>
+          <span className="tracking-normal tabular-nums">{section.rows.length}</span>
         </h2>
         {section.rows.map(({ track, phase, submissions }) => (
           <TrackCard

@@ -79,7 +79,7 @@ export function ResultCell({
     return (
       <span
         className={cn(
-          "font-mono text-sm font-semibold tabular-nums",
+          "text-sm font-semibold tabular-nums",
           tone === "success" && "text-success",
           className,
         )}

@@ -78,9 +78,7 @@ function ParticipantDetailPage() {
         title={participant.userName}
         back={BACK}
         description={
-          participant.user === participant.userName ? undefined : (
-            <span className="font-mono text-xs">{participant.user}</span>
-          )
+          participant.user === participant.userName ? undefined : <span>{participant.user}</span>
         }
         meta={
           <HeaderStats>
@@ -115,7 +113,7 @@ function ParticipantDetailPage() {
           <Panel>
             <PanelHeader>
               <PanelTitle>Tracks</PanelTitle>
-              <span className="font-mono text-xs text-muted-foreground tabular-nums">
+              <span className="text-xs text-muted-foreground tabular-nums">
                 Joined {formatDay(participant.joinedAt, "at an unknown time")}
               </span>
             </PanelHeader>

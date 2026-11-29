@@ -45,7 +45,7 @@ function StandingsRow({ entry }: { entry: StandingsEntry }) {
     >
       <span
         className={cn(
-          "text-center font-mono text-xs font-bold tabular-nums",
+          "text-center text-xs font-bold tabular-nums",
           PODIUM[entry.rank - 1] ?? "text-muted-foreground",
         )}
       >
@@ -54,9 +54,7 @@ function StandingsRow({ entry }: { entry: StandingsEntry }) {
       <span className={cn("truncate text-sm font-medium", entry.isYou && "text-primary")}>
         {entry.isYou ? `You · ${entry.competitor}` : entry.competitor}
       </span>
-      <span className="font-mono text-xs font-semibold tabular-nums">
-        {formatScore(entry.score)}
-      </span>
+      <span className="text-sm font-semibold tabular-nums">{formatScore(entry.score)}</span>
     </div>
   );
 }

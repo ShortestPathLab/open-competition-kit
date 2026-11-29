@@ -33,15 +33,15 @@ function Notice({
 export function NoTracks() {
   return (
     <Notice icon={<Layers3 />} title="No tracks available">
-      This competition does not have any tracks available for submission yet.
+      Nothing is open for submission yet.
     </Notice>
   );
 }
 
 export function NoTrackChosen() {
   return (
-    <Notice icon={<Layers3 />} title="Choose a track to continue">
-      Pick a track above to review its rules and open the submission form.
+    <Notice icon={<Layers3 />} title="Choose a track">
+      Its rules and form open here.
     </Notice>
   );
 }

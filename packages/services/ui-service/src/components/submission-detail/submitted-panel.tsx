@@ -3,7 +3,7 @@ import { ValueTree } from "@/components/value-tree";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, Download } from "lucide-react";
+import { ArrowUpRight, Download, FileArchive } from "lucide-react";
 import { formatBytes, type readBody } from "@/lib/submission-readout";
 import { RawDisclosure } from "./parts";
 
@@ -38,12 +38,12 @@ export function SubmittedPanel({
             ) : null}
             {field.file ? (
               <div className="mt-1.5 flex items-center gap-3 rounded-lg border border-border bg-muted px-3 py-2.5">
-                <span className="grid size-7 shrink-0 place-items-center rounded-md bg-brand-subtle font-mono text-[10px] font-bold text-primary">
-                  FILE
+                <span className="grid size-8 shrink-0 place-items-center rounded-md bg-brand-subtle text-primary">
+                  <FileArchive className="size-4" aria-hidden />
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium">{field.file.name}</span>
-                  <span className="block font-mono text-xs text-muted-foreground">
+                  <span className="block text-xs text-muted-foreground">
                     {formatBytes(field.file.size)}
                   </span>
                 </span>
@@ -59,7 +59,7 @@ export function SubmittedPanel({
           </div>
         ))}
       </PanelBody>
-      <RawDisclosure label="Raw submission body" value={raw} />
+      <RawDisclosure label="Raw body" value={raw} />
     </Panel>
   );
 }
@@ -108,7 +108,7 @@ export function TrackLinksPanel({
           params={{ id: competitionId }}
           className={cn(row, "border-t border-border")}
         >
-          Your submissions here
+          Your submissions
           <ArrowUpRight className="size-4 text-muted-foreground" />
         </Link>
       </div>
