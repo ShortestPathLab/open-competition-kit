@@ -135,7 +135,7 @@ const forSubmission = async (submissionId: string): Promise<SurfaceItem[]> => {
         id: "arena/games",
         label: "Rated games",
         value: row.provisional
-          ? `${row.games} of ${arena.games.min} (in placement)`
+          ? `${row.games} of ${arena.games.min}, in placement`
           : `${row.games}`,
       },
       { kind: "fact", id: "arena/record", label: "Record", value: record(row) },
@@ -178,7 +178,8 @@ const forCompetitor = async (competition: string, user?: string): Promise<Surfac
   if (!user) return [];
   const items: SurfaceItem[] = [];
 
-  for (const { track } of await arenaTracksOf(competition)) {
+  const tracks = await arenaTracksOf(competition);
+  for (const { track } of tracks) {
     const standings = await readStandings(track);
     if (!standings) continue;
     const ladder = ladderRows(standings, arenaBoard.parse({ track }));
@@ -187,8 +188,15 @@ const forCompetitor = async (competition: string, user?: string): Promise<Surfac
     items.push({
       kind: "fact",
       id: `arena/position/${track}`,
-      label: `Ladder position (${track})`,
-      value: `${mine.rank} of ${ladder.length}, rated ${rating(mine)}`,
+      // One ladder needs no name. Several are told apart by their track.
+      label: tracks.length > 1 ? `Rank (${track})` : "Rank",
+      value: `${mine.rank} of ${ladder.length}`,
+    });
+    items.push({
+      kind: "fact",
+      id: `arena/rating/${track}`,
+      label: tracks.length > 1 ? `Rating (${track})` : "Rating",
+      value: rating(mine),
     });
   }
 
@@ -200,23 +208,30 @@ export const organiserItems = (
   track: string,
   standings: Standings,
   competition?: string,
+  /** Whether this is the competition's only head-to-head track, which needs no name. */
+  only = false,
 ): SurfaceItem[] => {
+  const named = (label: string) => (only ? label : `${label} (${track})`);
   const { stats } = standings;
   const finished = stats.rated + stats.void;
   const items: SurfaceItem[] = [
     {
       kind: "fact",
       id: `arena/${track}/matches`,
-      label: `Matches (${track})`,
+      label: named("Matches"),
       value: `${stats.rated} rated, ${stats.waiting} waiting, ${stats.running} running`,
     },
     {
       kind: "fact",
       id: `arena/${track}/pool`,
-      label: `Pool (${track})`,
-      value:
-        `${stats.pool} entries, ${stats.short} still in placement, ` +
-        `${stats.lastHour} matches made in the last hour`,
+      label: named("Pool"),
+      value: `${stats.pool} entries, ${stats.short} in placement`,
+    },
+    {
+      kind: "fact",
+      id: `arena/${track}/pace`,
+      label: named("Last hour"),
+      value: `${stats.lastHour} ${stats.lastHour === 1 ? "match" : "matches"}`,
     },
   ];
 
@@ -275,9 +290,12 @@ export const content = surfaces({
   [surface.std.competitionYou]: ({ subject, user }) => forCompetitor(subject.competition, user),
   [surface.std.dashboardOverview]: async ({ subject }) => {
     const items: SurfaceItem[] = [];
-    for (const { track } of await arenaTracksOf(subject.competition)) {
+    const tracks = await arenaTracksOf(subject.competition);
+    for (const { track } of tracks) {
       const standings = await readStandings(track);
-      if (standings) items.push(...organiserItems(track, standings, subject.competition));
+      if (standings) {
+        items.push(...organiserItems(track, standings, subject.competition, tracks.length === 1));
+      }
     }
     return items;
   },

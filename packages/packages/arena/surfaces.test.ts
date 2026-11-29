@@ -72,7 +72,7 @@ describe("organiserItems", () => {
 
   it("reports the counts and raises nothing when all is well", () => {
     const items = organiserItems("main", stats());
-    expect(items.map((item) => item.kind)).toEqual(["fact", "fact"]);
+    expect(items.map((item) => item.kind)).toEqual(["fact", "fact", "fact"]);
   });
 
   it("warns when more than a tenth of matches end with no result", () => {
