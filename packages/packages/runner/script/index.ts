@@ -11,6 +11,7 @@ import sdk, {
   type FileRef,
   type Package,
 } from "@open-competition-kit/sdk";
+import { buildOf } from "./build";
 import { config, script, type ScriptRunner } from "./config";
 import {
   PROTOCOL,
@@ -118,7 +119,7 @@ const settings = async (competition: string): Promise<ScriptRunner | undefined> 
  */
 const image = async (runner: ScriptRunner): Promise<string | undefined> => {
   if (runner.build) {
-    const built = await unsafe(machine.build(runner.build));
+    const built = await unsafe(machine.build(buildOf(runner.build)));
     return built.image;
   }
   return runner.image;
@@ -458,7 +459,7 @@ export default {
       if (!runner?.build) return;
 
       console.log(`[runner-script] ${competition}: preparing the evaluation image`);
-      const { image: tag, built } = await unsafe(machine.build(runner.build));
+      const { image: tag, built } = await unsafe(machine.build(buildOf(runner.build)));
       console.log(`[runner-script] ${competition}: ${tag} ${built ? "built" : "already present"}`);
     },
     /**
