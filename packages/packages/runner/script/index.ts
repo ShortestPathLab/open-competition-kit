@@ -22,6 +22,7 @@ import {
   type Reply,
   type Request,
 } from "./protocol";
+import { nextAttempt, RETRIES, RETRY_LIMIT, RetryRequested } from "./retry";
 import { ONE_UNNAMED_CASE, row, seatRows, sumOf, sumPerSeat, type Scalar } from "./row";
 
 /**
@@ -244,7 +245,8 @@ const invoke = async (
   }
 
   if (!reply.ok) {
-    throw new Error(`The ${where} phase raised:\n${reply.error}`);
+    const message = `The ${where} phase raised:\n${reply.error}`;
+    throw reply.retry ? new RetryRequested(message) : new Error(message);
   }
 
   return { value: reply.value, log, kept };
@@ -360,6 +362,8 @@ const evaluate = async (job: string, runner: ScriptRunner) => {
       // boundary between two of them.
       await record(job, [outcome.log, `${label}: ${JSON.stringify(shaped)}`]);
     } catch (e) {
+      // Asked for, so it is the whole job's to answer and not this case's.
+      if (e instanceof RetryRequested) throw e;
       // One case failing is one case scoring nothing. A suite that abandoned
       // forty cases because the third one crashed would report a total that
       // says far more about the crash than about the submission.
@@ -452,6 +456,25 @@ export default {
         // The job's failure, not the runner's. Letting it escape would stop
         // every job queued behind this one.
         const message = e instanceof Error ? e.message : String(e);
+
+        if (e instanceof RetryRequested) {
+          const stored = await unsafe(outputs.get({ reference: RETRIES, owner: job })).catch(
+            () => undefined,
+          );
+          const attempt = nextAttempt(stored);
+          if (attempt.retry) {
+            await unsafe(outputs.set({ reference: RETRIES, owner: job, value: attempt.used }));
+            await record(job, [
+              message,
+              `Queued to run again (retry ${attempt.used} of ${RETRY_LIMIT}).`,
+            ]).catch(() => undefined);
+            // Back to pending with the claim cleared, which is what puts it
+            // in front of the runner service again.
+            await unsafe(jobs.update({ id: job, status: JobStatus.pending, claimedAt: "" }));
+            return { status: JobStatus.pending };
+          }
+        }
+
         console.error(`[runner-script] job ${job} failed:`, e);
         await record(job, [message]).catch(() => undefined);
         await unsafe(jobs.update({ id: job, status: JobStatus.error, claimedAt: "" }));

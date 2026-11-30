@@ -107,7 +107,13 @@ export type Request = {
  * `reduce`. That is what lets a program scoring one thing handle one phase and
  * ignore the other two.
  */
-export type Reply = { ok: true; value: unknown } | { ok: false; error: string };
+export type Reply =
+  | { ok: true; value: unknown }
+  /**
+   * `retry` says the failure was not the submission's doing and the job
+   * should be run again. See `retry.ts` for how often that is honoured.
+   */
+  | { ok: false; error: string; retry?: boolean };
 
 /**
  * In a match, `evaluate` and `reduce` answer with a list holding one flat row
