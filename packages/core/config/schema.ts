@@ -263,8 +263,7 @@ export const MachineNode = S.Struct({});
 
 export const Config = S.Struct({
   /**
-   * What this deployment is called, shown in the navigation bar and used to
-   * generate the site's avatar.
+   * What this deployment is called, shown in the navigation bar.
    *
    * `name` rather than `appName`, which is what it used to be. A competition and
    * a track each call their own display name `name`, and the root had a second
@@ -277,6 +276,11 @@ export const Config = S.Struct({
    * required by nobody except the schema.
    */
   name: S.optional(S.String),
+  /**
+   * The organiser's picture, shown before the name in the navigation bar.
+   * Left out, the bar shows the name alone.
+   */
+  icon: S.optional(Picture),
   /** One line about what this deployment is for. Shown on the about page. */
   description: S.optional(S.String),
   /**

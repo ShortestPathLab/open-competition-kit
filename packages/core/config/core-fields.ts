@@ -45,7 +45,7 @@ export const CORE_FIELDS: Partial<Record<NodeKind, readonly FieldPresentation[]>
       id: "name",
       label: "Site name",
       kind: "text",
-      description: "Shown in the navigation bar and used to generate the site's avatar.",
+      description: "Shown in the navigation bar.",
     },
     {
       id: "description",
