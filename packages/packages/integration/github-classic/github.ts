@@ -24,12 +24,27 @@ export const maxArchiveBytes = once(async () => {
   return typeof limit === "number" && limit > 0 ? limit : DEFAULT_MAX_SUBMISSION_ARCHIVE_BYTES;
 });
 
-export const username = memoize(async (id: string) => {
+const lookUpUsername = memoize(async (id: string) => {
   const a = await unsafe(secrets.user.get({ owner: id, reference: "auth/github/id" }));
   assert(isNotNil(a) && isNumber(+a), `GitHub ID is malformed: ${JSON.stringify(a)}`);
   const { data } = await (await octokit()).request("GET /user/{account_id}", { account_id: +a });
   return data.login;
 });
+
+/**
+ * A user's GitHub login, looked up once.
+ *
+ * A failed lookup is not kept. A user whose first lookup failed would
+ * otherwise be refused until the service restarts.
+ */
+export async function username(id: string) {
+  try {
+    return await lookUpUsername(id);
+  } catch (error) {
+    lookUpUsername.cache.delete(id);
+    throw error;
+  }
+}
 
 export async function participantRepositoryName(id: string) {
   const u = await username(id);

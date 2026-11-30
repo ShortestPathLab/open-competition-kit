@@ -8,7 +8,6 @@ import sdk, {
   reference,
   source,
   unsafe,
-  type FileRef,
   type Package,
 } from "@open-competition-kit/sdk";
 import { buildOf } from "./build";
