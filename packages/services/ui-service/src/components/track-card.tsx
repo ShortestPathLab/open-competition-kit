@@ -1,9 +1,10 @@
-import { WindowStatus } from "@/components/submission-window";
+import { LabelledCell, WindowStatus } from "@/components/submission-window";
+import { StatusMark } from "@/components/status-mark";
 import { TrackIcon } from "@/components/entity-icon";
 import { cn } from "@/lib/utils";
 import { Link } from "@tanstack/react-router";
 import type { GateReport } from "@open-competition-kit/sdk/gate";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
 
 interface TrackCardProps {
@@ -99,25 +100,34 @@ export function TrackCard({
           {description}
         </p>
       </div>
-      {reports?.length ? <WindowStatus reports={reports} className="sm:w-44 sm:shrink-0" /> : null}
+      {reports?.length ? (
+        <WindowStatus
+          reports={reports}
+          statusClassName="sm:w-28 sm:shrink-0"
+          whenClassName="sm:w-60 sm:shrink-0"
+        />
+      ) : action ? (
+        // A list row with nothing to report still holds the two columns, so the
+        // ones after them sit where they do on every other row.
+        <div aria-hidden className="hidden sm:block sm:w-[calc(22rem+1rem)] sm:shrink-0" />
+      ) : null}
       {!showEnrolment && submissions === undefined ? null : (
-        <div className="text-sm sm:w-32 sm:shrink-0">
+        <LabelledCell label="You" className="sm:w-32 sm:shrink-0">
           {submissions === undefined ? (
-            <span className="text-muted-foreground">Not entered</span>
+            <StatusMark tone="unknown">Not entered</StatusMark>
           ) : (
-            <>
-              <span className="flex items-center gap-1.5 font-medium">
-                <Check className="size-3.5 text-success" />
-                Entered
-              </span>
-              <span className="mt-1 block text-xs text-muted-foreground">
-                {submissions} submission{submissions === 1 ? "" : "s"}
-              </span>
-            </>
+            <StatusMark tone="success">
+              {submissions === 0
+                ? "Entered"
+                : `${submissions} submission${submissions === 1 ? "" : "s"}`}
+            </StatusMark>
           )}
-        </div>
+        </LabelledCell>
       )}
-      {action ? <div className="shrink-0">{action}</div> : null}
+      {/* A fixed width with the button at its right edge: the labels differ in
+          length, and a column sized by its button would push every column
+          before it to a different place on each row. */}
+      {action ? <div className="flex shrink-0 justify-end sm:w-36">{action}</div> : null}
     </>
   );
 

@@ -1,7 +1,7 @@
 import { DataBrowser, type DataBrowserFilterOption } from "@/components/data-browser";
 import { CompetitionIcon } from "@/components/entity-icon";
 import { Panel, PanelHeader, PanelTitle } from "@/components/panel";
-import { phaseOf, WindowStatus } from "@/components/submission-window";
+import { LabelledCell, phaseOf, WindowStatus } from "@/components/submission-window";
 import { Button } from "@/components/ui/button";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
@@ -104,7 +104,7 @@ export function EnrolmentRow({
   const phase = phaseOf(reports, Date.now());
 
   return (
-    <div className="grid gap-4 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_11rem_8rem_auto] sm:items-center">
+    <div className="grid gap-4 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_7rem_15rem_7rem_17rem] sm:items-center">
       <div className="min-w-0">
         <Link
           to="/competitions/$id/tracks/$trackId"
@@ -118,14 +118,16 @@ export function EnrolmentRow({
 
       <WindowStatus reports={reports} />
 
-      <div className="text-sm text-muted-foreground">
-        {result ? result.label : "Submissions"}
-        <b className="mt-0.5 block text-base font-semibold text-foreground tabular-nums">
+      <LabelledCell label={result ? result.label : "Submissions"}>
+        <span className="tabular-nums">
           {result ? formatScore(result.value) : enrolment.submissions.length}
-        </b>
-      </div>
+        </span>
+      </LabelledCell>
 
-      <div className="flex items-center gap-2">
+      {/* A fixed column with the buttons at its right edge. Each row is its own
+          grid, so a column sized by its buttons would land somewhere different
+          on every row whose labels differ. */}
+      <div className="flex items-center gap-2 sm:justify-end">
         {phase === "closed" ? (
           // The button stays and says why rather than vanishing, which would
           // leave a closed row looking broken.

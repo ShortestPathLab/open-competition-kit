@@ -1,7 +1,7 @@
 import { StatusMark, type MarkTone } from "@/components/status-mark";
 import { cn } from "@/lib/utils";
 import { CalendarClock, CircleCheck, LockKeyhole } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { isActionable, phaseOf, type Phase } from "@/lib/competition-window";
 import { describeDuration, formatInstant } from "@open-competition-kit/sdk/instant";
 import { nextInstant, type GateReport } from "@open-competition-kit/sdk/gate";
@@ -91,40 +91,78 @@ export function SubmissionWindowBadge({ reports }: { reports: readonly GateRepor
 }
 
 /**
- * A track's status in the space a list column has: the phase, how far away whatever
- * happens next is, and the instant itself underneath in the reader's timezone.
+ * One fact in a list row: a small heading over a single line of value.
+ *
+ * Every cell is the same two lines, so a row of them lines up whatever each one
+ * holds.
+ */
+export function LabelledCell({
+  label,
+  title,
+  className,
+  children,
+}: {
+  label: string;
+  /** Shown on hover, for a value with a longer form. */
+  title?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={cn("min-w-0 text-sm", className)} title={title}>
+      <div className="text-xs leading-4 text-muted-foreground">{label}</div>
+      <div className="mt-1 flex h-5 items-center font-medium">
+        <span className="min-w-0 truncate">{children}</span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A track's status as two cells of a list row: the phase, then the instant
+ * whatever happens next happens at, headed by what that is.
+ *
+ * Returns the cells side by side with no wrapper, so the caller's grid or flex
+ * row places them like any other column.
  */
 export function WindowStatus({
   reports,
-  className,
+  statusClassName,
+  whenClassName,
 }: {
   reports: readonly GateReport[];
-  className?: string;
+  statusClassName?: string;
+  whenClassName?: string;
 }) {
   const now = useNow();
   const phase = phaseOf(reports, now);
   const next = nextInstant(reports, now);
 
-  const summary = next?.at
-    ? `${(next.atLabel ?? "next").toLowerCase()} in ${describeDuration(Date.parse(next.at) - now)}`
-    : phase === "closed"
-      ? "no longer accepting submissions"
-      : "no closing date";
-
-  const Icon = PHASE_ICONS[phase];
-
   return (
-    <div className={cn("min-w-0 text-sm", className)}>
-      <StatusMark tone={PHASE_TONES[phase]} icon={Icon} pulse={phase === "closing"}>
-        {labelFor(reports, phase)}
-      </StatusMark>
-      <p className="mt-1 text-xs text-muted-foreground">{summary}</p>
+    <>
+      <LabelledCell label="Status" className={statusClassName}>
+        <StatusMark tone={PHASE_TONES[phase]} icon={PHASE_ICONS[phase]} pulse={phase === "closing"}>
+          {labelFor(reports, phase)}
+        </StatusMark>
+      </LabelledCell>
       {next?.at ? (
-        <time dateTime={next.at} className="mt-0.5 block text-xs text-muted-foreground/80">
-          {formatInstant(next.at)}
-        </time>
-      ) : null}
-    </div>
+        <LabelledCell
+          label={next.atLabel ?? "Next"}
+          title={`In ${describeDuration(Date.parse(next.at) - now)}`}
+          className={whenClassName}
+        >
+          <time dateTime={next.at} className="tabular-nums">
+            {formatInstant(next.at)}
+          </time>
+        </LabelledCell>
+      ) : (
+        <LabelledCell label="Closes" className={whenClassName}>
+          <span className="text-muted-foreground">
+            {phase === "closed" ? "Closed" : "No closing date"}
+          </span>
+        </LabelledCell>
+      )}
+    </>
   );
 }
 
