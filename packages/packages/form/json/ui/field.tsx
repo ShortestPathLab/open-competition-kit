@@ -1,11 +1,12 @@
-// Vendored from ui-service `*/components/ui/field.tsx`. Kept byte-identical
-// apart from import paths so refreshing it is a copy and paste.
+// Vendored from ui-service `*/components/ui/field.tsx`. Kept identical apart
+// from import paths and the icon library, so refreshing it is a copy and paste.
 "use client";
 
 import * as React from "react";
 import { useMemo } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 
+import { IconAlertCircle } from "@tabler/icons-react";
 import { cn } from "./utils";
 import { Label } from "./label";
 import { Separator } from "./separator";
@@ -54,7 +55,7 @@ function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-const fieldVariants = cva("data-[invalid=true]:text-destructive gap-2 group/field flex w-full", {
+const fieldVariants = cva("gap-2 group/field flex w-full", {
   variants: {
     orientation: {
       vertical: "flex-col *:w-full [&>.sr-only]:w-auto",
@@ -205,10 +206,11 @@ function FieldError({
     <div
       role="alert"
       data-slot="field-error"
-      className={cn("text-destructive text-sm font-normal", className)}
+      className={cn("flex items-start gap-1.5 text-sm font-normal", className)}
       {...props}
     >
-      {content}
+      <IconAlertCircle aria-hidden className="mt-0.5 size-3.5 shrink-0 text-destructive" />
+      <div className="min-w-0">{content}</div>
     </div>
   );
 }

@@ -22,6 +22,7 @@ import type {
   TitleFieldProps,
 } from "@rjsf/utils";
 
+import { IconAlertCircle } from "@tabler/icons-react";
 import { Button } from "../ui/button";
 import {
   Field,
@@ -230,9 +231,12 @@ export function ErrorListTemplate({ errors, registry }: ErrorListProps) {
   return (
     <div
       role="alert"
-      className="mb-5 flex flex-col gap-1.5 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+      className="mb-5 flex flex-col gap-1.5 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"
     >
-      <p className="font-medium">{translateString(TranslatableString.ErrorsLabel)}</p>
+      <p className="flex items-center gap-1.5 font-medium">
+        <IconAlertCircle aria-hidden className="size-3.5 shrink-0 text-destructive" />
+        {translateString(TranslatableString.ErrorsLabel)}
+      </p>
       <ul className="ml-4 flex list-disc flex-col gap-1">
         {errors.map((error, index) => (
           <li key={index}>{error.stack}</li>
