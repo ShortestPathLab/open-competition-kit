@@ -170,6 +170,30 @@ const shape = z
       // parses this block again each time it reads it.
       .transform((value) => (Array.isArray(value) ? { paths: value } : value))
       .optional(),
+    /**
+     * Run each entry in a container of its own, apart from the program.
+     *
+     * Without this, an entry's files are put in the program's container and
+     * the program runs them, so entries in a match can read each other and the
+     * program. With it, the program's container holds no entry at all. Each
+     * entry gets a container that runs `command`, with that entry's files at
+     * `/ock/submission` and nothing of anybody else's. The two talk through a
+     * folder they share: `/ock/room` to the entry, and the `room` the request
+     * names to the program.
+     *
+     * An ordinary evaluation gets one such container, and a match one per
+     * seat.
+     */
+    seats: z
+      .object({
+        /** What each entry's container runs, from the work directory. */
+        command: z.array(z.string().min(1)).min(1),
+        /** Files each entry's container needs, such as a launcher. Not the program's own. */
+        include: z.record(z.string(), z.string()).optional(),
+        /** Limits for each entry's container. The runner's own `limits` are the program's. */
+        limits: limits.optional(),
+      })
+      .optional(),
     /** Wall-clock limit for one phase, not for the whole evaluation. */
     timeoutMs: z.number().positive().optional(),
     limits: limits.optional(),
@@ -258,6 +282,13 @@ export const config = {
         kind: "object",
         description:
           "Absolute paths to take out of each evaluation run and keep with the job, such as a replay. A path that does not exist afterwards is skipped. Write `{ paths, keepDays }` to have the files deleted after that many days.",
+      },
+      {
+        id: "seats",
+        label: "Entries apart",
+        kind: "object",
+        description:
+          "Run each entry in a container of its own. `command` is what that container runs, `include` holds any files it needs, and `limits` caps each one. The program's container then holds no entry.",
       },
       {
         id: "timeoutMs",

@@ -25,6 +25,19 @@ export default {
   version: "0.0.11",
   machine: {
     build: async (recipe, next) => (await next?.(recipe)) ?? (await local.build()),
-    run: async (request: Run, next) => (await next?.(request)) ?? (await local.run(request)),
+    run: async (request, next) => {
+      const handled = await next?.(request);
+      if (handled) return handled;
+      // Companions are asked for so that they can be kept apart. Child
+      // processes of one service share everything, so the honest answer is no.
+      if (request.companions?.length) {
+        throw new Error(
+          "This machine starts processes on the host and cannot keep one apart " +
+            "from another, so it cannot run a command with companions. Install " +
+            "@open-competition-kit/machine-docker, which gives each a container.",
+        );
+      }
+      return local.run(request as Run);
+    },
   },
 } satisfies Package;

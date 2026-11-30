@@ -104,6 +104,42 @@ export const machine = S.Struct({
         /** Writable root. Off unless asked for. */
         writable?: boolean;
       };
+      /**
+       * Other commands to run beside this one, each confined on its own.
+       *
+       * For a referee and the entries it is refereeing. Each companion shares
+       * one folder with the main command and nothing at all with the other
+       * companions: not files, not processes, not memory. The folder is how
+       * the two talk, a socket in it most often.
+       *
+       * Companions start once the main command has, and are stopped when it
+       * ends. Their own exits come back in the result, since the main command
+       * can see a companion vanish but not why.
+       *
+       * A machine that cannot keep companions apart should refuse the request.
+       * Running them together would be the one thing the caller asked not to
+       * happen.
+       */
+      companions?: readonly {
+        /** Defaults to the main command's image. */
+        image?: string;
+        command: readonly string[];
+        files?: Readonly<Record<string, Uint8Array | string>>;
+        env?: Readonly<Record<string, string>>;
+        cwd?: string;
+        limits?: {
+          memoryMb?: number;
+          cpus?: number;
+          pids?: number;
+          network?: boolean;
+          writable?: boolean;
+        };
+        /**
+         * The folder the two share: where it appears to the main command, and
+         * where it appears to this companion. Writable from both sides.
+         */
+        shared: { main: string; companion: string };
+      }[];
     },
     {
       stdout: string;
@@ -114,6 +150,14 @@ export const machine = S.Struct({
       elapsedMs: number;
       /** Whatever `collect` asked for and the run actually produced. */
       files: Readonly<Record<string, Uint8Array>>;
+      /** How each companion ended, in the order they were asked for. */
+      companions?: readonly {
+        stdout: string;
+        stderr: string;
+        code: number;
+        /** True when it was killed for going over its memory limit. */
+        outOfMemory: boolean;
+      }[];
     }
   >(),
 });

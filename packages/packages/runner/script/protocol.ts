@@ -46,6 +46,16 @@ export const SUBMISSION = "/ock/submission";
 export const SEATS = "/ock/seats";
 
 /**
+ * Where the main program finds the folder it shares with each seat, when seats
+ * run apart from it: `/ock/rooms/0`, `/ock/rooms/1`. One folder per seat, and a
+ * seat sees only its own.
+ */
+export const ROOMS = "/ock/rooms";
+
+/** Where a seat running apart finds the folder it shares with the main program. */
+export const ROOM = "/ock/room";
+
+/**
  * The request, beside everything else the kit puts in. Under `/ock` rather than
  * `/tmp` so the kit injects into exactly one directory, which it creates. Injected
  * files carry the ownership of whoever runs the runner service, and a shared
@@ -83,7 +93,7 @@ export type Request = {
   /** The case being evaluated, as `plan` described it. Only on `evaluate`. */
   case?: unknown;
   /** Where the submission's permitted files are. Only on `evaluate`, and never in a match. */
-  submission?: { root: string; files: readonly string[] };
+  submission?: { root?: string; room?: string; files: readonly string[] };
   /**
    * Every seat, in position order. Only in a match, and then on every phase, so
    * `plan` and `reduce` know how many seats there are.
@@ -93,10 +103,34 @@ export type Request = {
    * in it is kept from the program, so that a referee cannot treat a known
    * opponent differently even by accident.
    */
-  seats?: readonly { position: number; root?: string; files?: readonly string[] }[];
+  seats?: readonly {
+    position: number;
+    root?: string;
+    /**
+     * With `seats:` configured, the folder shared with this seat's own
+     * container, in place of `root`. The seat's files are in that container
+     * and not in this one.
+     */
+    room?: string;
+    files?: readonly string[];
+  }[];
   /** What every case returned, and the cases themselves. Only on `reduce`. */
   results?: readonly unknown[];
   cases?: readonly unknown[];
+  /**
+   * With `seats:` configured, how each seat's container ended in each case, in
+   * the order of `results`. Only on `reduce`, which is the first phase to run
+   * after those containers have gone. `null` for a case that failed outright.
+   */
+  exits?: readonly (readonly SeatExit[] | null)[];
+};
+
+/** How one seat's container ended. */
+export type SeatExit = {
+  position: number;
+  code: number;
+  /** True when it was killed for going over its memory limit. */
+  outOfMemory: boolean;
 };
 
 /**

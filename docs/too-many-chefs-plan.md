@@ -28,9 +28,43 @@ The small rough edges are fixed without further discussion: the "Not rated
 yet" note on an entry that failed its check, "No headline score" on one that
 passed, and the dashboard widgets that ignore ladder sets.
 
-## Order of work
+## Where it stands
 
-### 1. Teams, forfeits and what competitors see (built, branch `arena-teams`)
+Everything decided above is built, on the `arena-teams` branch of the kit, the
+Too Many Chefs project and the docs repository. Each item was run against the
+Too Many Chefs test ladder unless it says otherwise.
+
+| Item                                                              | Where                                                 | Checked                                 |
+| ----------------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------- |
+| Teams, forfeits, notes and columns                                | `arena`                                               | Live                                    |
+| Small fixes: failed-entry note, headline score, empty score chart | `arena`, UI                                           | Live                                    |
+| `retry: true` in a reply                                          | `runner-script`                                       | Live: two retries, then the job fails   |
+| Starter folder for a new repository                               | `integration-github-classic`                          | Unit tests only. Not run against GitHub |
+| `maxQueued`, and `gates-eligibility`                              | `gates-standard`, new package                         | Live                                    |
+| `artifacts: { paths, keepDays }`                                  | `runner-script`, `arena`, UI                          | Live, with a short expiry               |
+| Relative `build.context`                                          | `runner-script`                                       | Live                                    |
+| A container for each entry                                        | core `machine.run`, `machine-docker`, `runner-script` | Live                                    |
+
+## Still open
+
+- A competitor's list of matches has up to eight columns and sits in the narrow
+  side column of the submission page, where it scrolls sideways. It needs a
+  region in the main column, or a page of its own.
+- The organiser's match page titles a 2v2 set "A v B v C v D".
+- "Evaluated" on the dashboard counts an entry's own job and not its matches.
+- `gates-eligibility` checks the address on the account. It cannot tell whether
+  the address was confirmed, and with GitHub it sees only the primary address.
+  The interim server checked every verified address on the GitHub account.
+- An entry's container still has a writable root, because the kit copies files
+  into it and Docker will not do that to a read-only one.
+- A companion's wall-clock limit is the whole run's. A seat cannot be given a
+  limit of its own.
+- The starter folder upload needs a run against a real organisation.
+- Service images. No published release has any of this yet.
+
+## How each item was built
+
+### 1. Teams, forfeits and what competitors see
 
 All in the `arena` package. Nothing in core, the runner or the UI changed.
 
@@ -49,9 +83,6 @@ All in the `arena` package. Nothing in core, the runner or the UI changed.
   systems a forfeit is an ordinary loss and the other seat takes the win.
 - `result.note` and `result.columns` put a referee's message and chosen
   fields from a competitor's own row beside each of their matches.
-
-Still to do for this item: the arena's page in the docs repository, and the
-organiser's match page, which still titles a 2v2 set "A v B v C v D".
 
 ### 2. Small fixes
 
@@ -93,25 +124,18 @@ Check what `runner.build.context` does today. If it already takes a folder
 beside the config, document it and move the Too Many Chefs image onto a local
 template build. If not, make it.
 
-### 8. A container for each seat
+### 8. A container for each entry
 
-The largest item, and the only one that changes the machine hooks.
+The only item that changed a core hook.
 
-- `machine` gains a way to run several containers that share one small volume
-  and nothing else.
-- `runner-script` gains `seats: { command, limits }`. With it, the referee
-  starts in one container and each seat's command in its own, with that
-  seat's files and its own CPU and memory limits.
-- The request tells the referee where each seat's socket folder is, and the
-  kit tells the referee how each seat's container ended, so an entry that ran
-  out of memory can be told so.
-
-Open questions for this item: what the shared volume is on a machine that is
-not Docker, and whether a seat's container may start before the referee is
-listening.
-
-## Found while building
-
-- A competitor's list of matches now has up to eight columns and sits in the
-  narrow side column of the submission page, where it scrolls sideways. It
-  needs a region in the main column, or a page of its own.
+- `machine.run` takes `companions`: other commands to run beside the main one.
+  Each shares one folder with the main command and nothing with the others, and
+  the result says how each ended, including whether it ran out of memory.
+- `machine-docker` gives each companion a container and a volume. The local
+  machine refuses, since it cannot keep processes apart.
+- `runner-script` takes `seats: { command, include, limits }`. The program's
+  container then holds no entry. Each entry gets a container with its files at
+  `/ock/submission`, and the request names a `room` per entry where it named a
+  directory of files.
+- `reduce` is told how each entry's container ended in `exits`, which is how a
+  referee tells a competitor that their entry ran out of memory.

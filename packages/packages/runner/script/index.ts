@@ -17,12 +17,15 @@ import {
   PROTOCOL,
   REPLY,
   REQUEST,
+  ROOM,
+  ROOMS,
   SEATS,
   SUBMISSION,
   WORK,
   type Phase,
   type Reply,
   type Request,
+  type SeatExit,
 } from "./protocol";
 import { createSweepClock, expire, expiryOf, type Artifact } from "./retention";
 import { nextAttempt, RETRIES, RETRY_LIMIT, RetryRequested } from "./retry";
@@ -142,6 +145,11 @@ type Entrants = {
   described: Pick<Request, "submission" | "seats">;
   /** Their files, keyed by the absolute path each lands at. */
   files: Record<string, Uint8Array>;
+  /** With `seats:` configured, a container per entry, in position order. */
+  apart?: {
+    position: number;
+    files: Record<string, Uint8Array | string>;
+  }[];
 };
 
 const under = (root: string, path: string) => `${root}/${path.replace(/^\/+/, "")}`;
@@ -177,6 +185,44 @@ const seated = (
 });
 
 /**
+ * Every entry in a container of its own, and none of them in the program's.
+ *
+ * The request names a folder per entry where it would have named a directory
+ * of files. The files still exist, in the entry's own container, laid out the
+ * way an ordinary submission is, so one launcher serves a match and a check
+ * alike.
+ */
+const apart = (
+  runner: ScriptRunner,
+  seats: readonly { position: number; files: Readonly<Record<string, Uint8Array>> }[],
+  match: boolean,
+): Entrants => {
+  const described = seats.map(({ position, files }) => ({
+    position,
+    room: `${ROOMS}/${position}`,
+    files: Object.keys(files),
+  }));
+  const extra = Object.fromEntries(
+    Object.entries(runner.seats?.include ?? {}).map(([path, body]) => [under(WORK, path), body]),
+  );
+  return {
+    described: match
+      ? { seats: described }
+      : { submission: { room: described[0]!.room, files: described[0]!.files } },
+    files: {},
+    apart: seats.map(({ position, files }) => ({
+      position,
+      files: {
+        ...extra,
+        ...Object.fromEntries(
+          Object.entries(files).map(([path, body]) => [under(SUBMISSION, path), body]),
+        ),
+      },
+    })),
+  };
+};
+
+/**
  * Run one phase and read the reply back out.
  *
  * Both streams are the log and the answer arrives as a file, so a program is
@@ -192,7 +238,12 @@ const invoke = async (
   // repeat a path the protocol already fixes.
   request: Omit<Request, "reply">,
   entrants?: Entrants,
-): Promise<{ value: unknown; log: string; kept: Record<string, Uint8Array> }> => {
+): Promise<{
+  value: unknown;
+  log: string;
+  kept: Record<string, Uint8Array>;
+  exits?: SeatExit[];
+}> => {
   const described: Request = { ...request, reply: REPLY, ...entrants?.described };
 
   const files = { ...payload(runner, described), ...entrants?.files };
@@ -210,10 +261,39 @@ const invoke = async (
       collect: [REPLY, ...wanted],
       timeoutMs: runner.timeoutMs,
       limits: runner.limits,
+      ...(entrants?.apart
+        ? {
+            companions: entrants.apart.map(({ position, files: own }) => ({
+              command: runner.seats!.command,
+              files: own,
+              cwd: WORK,
+              env: { OCK_SEAT: String(position), OCK_ROOM: ROOM },
+              limits: runner.seats!.limits,
+              shared: { main: `${ROOMS}/${position}`, companion: ROOM },
+            })),
+          }
+        : {}),
     }),
   );
 
-  const log = [result.stdout, result.stderr].filter(Boolean).join("\n").trim();
+  const exits = entrants?.apart?.map(({ position }, index) => ({
+    position,
+    code: result.companions?.[index]?.code ?? -1,
+    outOfMemory: result.companions?.[index]?.outOfMemory ?? false,
+  }));
+
+  // An entry's own output, after the program's and marked with its seat. In a
+  // match this is every seat's, which is why a match's log is the organiser's.
+  const seatLogs = (result.companions ?? []).flatMap((companion, index) => {
+    const position = entrants?.apart?.[index]?.position ?? index;
+    const text = [companion.stdout, companion.stderr].filter(Boolean).join("\n").trim();
+    const lines = text ? text.split("\n").map((line) => `[seat ${position}] ${line}`) : [];
+    if (companion.outOfMemory)
+      lines.push(`[seat ${position}] stopped for going over its memory limit`);
+    return lines;
+  });
+
+  const log = [result.stdout, result.stderr, ...seatLogs].filter(Boolean).join("\n").trim();
   const where = `${request.phase}${request.case === undefined ? "" : " of a case"}`;
 
   const kept: Record<string, Uint8Array> = {};
@@ -252,7 +332,7 @@ const invoke = async (
     throw reply.retry ? new RetryRequested(message) : new Error(message);
   }
 
-  return { value: reply.value, log, kept };
+  return { value: reply.value, log, kept, exits };
 };
 
 /** Append to the job's log, keeping the tail. */
@@ -336,9 +416,12 @@ const evaluate = async (job: string, runner: ScriptRunner) => {
   const cases = plan.value ?? ONE_UNNAMED_CASE;
   await record(job, [plan.log, `Planned ${cases.length} case${cases.length === 1 ? "" : "s"}.`]);
 
-  const entrants = match
-    ? seated(seats)
-    : solo(await source.files(job, { allow: runner.submission?.allow }));
+  const own = match ? undefined : await source.files(job, { allow: runner.submission?.allow });
+  const entrants = runner.seats
+    ? apart(runner, match ? seats : [{ position: 0, files: own! }], match)
+    : match
+      ? seated(seats)
+      : solo(own!);
 
   /** What one case came to: a row, or in a match a row for every seat. */
   const shape = (value: unknown, where: string) =>
@@ -346,6 +429,7 @@ const evaluate = async (job: string, runner: ScriptRunner) => {
 
   const results: (Record<string, Scalar> | Record<string, Scalar>[])[] = [];
   const artifacts: Artifact[] = [];
+  const exits: (SeatExit[] | null)[] = [];
 
   for (const [index, item] of cases.entries()) {
     const label = `case ${index + 1}/${cases.length}`;
@@ -358,6 +442,7 @@ const evaluate = async (job: string, runner: ScriptRunner) => {
       );
       const shaped = shape(outcome.value, `evaluate() on ${label}`);
       results.push(shaped);
+      exits.push(outcome.exits ?? null);
       artifacts.push(...(await keep(job, index, outcome.kept, runner.artifacts?.keepDays)));
       // Written as each case finishes rather than at the end, so a competitor
       // watching a long evaluation sees it move. It is also the only progress
@@ -376,6 +461,7 @@ const evaluate = async (job: string, runner: ScriptRunner) => {
       // result that does not pick a side.
       const message = e instanceof Error ? e.message : String(e);
       results.push(shape(null, label));
+      exits.push(null);
       await record(job, [`${label} failed: ${message}`]);
     }
   }
@@ -389,6 +475,7 @@ const evaluate = async (job: string, runner: ScriptRunner) => {
     phase: "reduce",
     results,
     cases,
+    ...(runner.seats ? { exits } : {}),
   });
   await record(job, [reduced.log]);
 

@@ -41,6 +41,16 @@ const DOCKER = "docker";
 // The confinement half comes from `limits.ts` rather than being written out
 // again here, so a limit this package learns to apply cannot be one the clamp
 // has never heard of.
+type Companion = {
+  image?: string;
+  command: readonly string[];
+  files?: Readonly<Record<string, Uint8Array | string>>;
+  env?: Readonly<Record<string, string>>;
+  cwd?: string;
+  limits?: Confinement["limits"];
+  shared: { main: string; companion: string };
+};
+
 type Run = Confinement & {
   image: string;
   command: readonly string[];
@@ -48,6 +58,7 @@ type Run = Confinement & {
   env?: Readonly<Record<string, string>>;
   cwd?: string;
   collect?: readonly string[];
+  companions?: readonly Companion[];
 };
 
 /**
@@ -89,8 +100,13 @@ const sh = async (args: string[], timeoutMs?: number) => {
  * submission with a network is a submission that can fetch its answers, exfil
  * the test cases, or attack whatever else is reachable.
  */
-const isolation = (limits: Run["limits"], injecting: boolean) => {
+const isolation = (
+  limits: Run["limits"],
+  injecting: boolean,
+  mounts: readonly { volume: string; at: string }[] = [],
+) => {
   const flags = ["--cap-drop=ALL", "--security-opt=no-new-privileges"];
+  for (const { volume, at } of mounts) flags.push("--volume", `${volume}:${at}`);
   if (!limits?.network) flags.push("--network", "none");
   // `docker cp` writes through the rootfs, and the daemon refuses that on a
   // --read-only container even before it starts — the tmpfs below is not mounted
@@ -152,14 +168,30 @@ const collectFrom = async (
   return out;
 };
 
-const run = async ({ image, command, files, env, cwd, collect, timeoutMs, limits }: Run) => {
-  const started = Date.now();
+/** What one container is started from. */
+type Spec = {
+  image: string;
+  command: readonly string[];
+  files?: Readonly<Record<string, Uint8Array | string>>;
+  env?: Readonly<Record<string, string>>;
+  cwd?: string;
+  limits?: Run["limits"];
+  mounts?: readonly { volume: string; at: string }[];
+};
 
+/**
+ * Create a container and put its files in, without starting it.
+ *
+ * Returns the container's id and what to call once it is finished with. The
+ * staging directory outlives this call because nothing says `docker cp` has
+ * finished reading it until the copy returns, and it is one `rm` either way.
+ */
+const prepare = async ({ image, command, files, env, cwd, limits, mounts }: Spec) => {
   const injecting = !!files && Object.keys(files).length > 0;
 
   const created = await sh([
     "create",
-    ...isolation(limits, injecting),
+    ...isolation(limits, injecting, mounts),
     ...(cwd ? ["--workdir", cwd] : []),
     ...Object.entries(env ?? {}).flatMap(([k, v]) => ["--env", `${k}=${v}`]),
     image,
@@ -173,8 +205,15 @@ const run = async ({ image, command, files, env, cwd, collect, timeoutMs, limits
   // A staging directory, because `docker cp` copies paths and we were handed
   // bytes.
   let staging: string | undefined;
+  const discard = async () => {
+    // -f because a timed-out container is still running, and this is the only
+    // thing standing between a killed job and a container that outlives it.
+    await sh(["rm", "-f", id]).catch(() => undefined);
+    if (staging) await rm(staging, { recursive: true, force: true });
+  };
+
   try {
-    if (files && Object.keys(files).length) {
+    if (files && injecting) {
       staging = await mkdtemp(join(tmpdir(), "ock-machine-"));
       for (const [path, body] of Object.entries(files)) {
         const local = join(staging, path.replace(/^\/+/, ""));
@@ -220,17 +259,118 @@ const run = async ({ image, command, files, env, cwd, collect, timeoutMs, limits
         }
       }
     }
+  } catch (error) {
+    await discard();
+    throw error;
+  }
+
+  return { id, discard };
+};
+
+/** How long companions are given to leave on their own once the main command has. */
+const COMPANION_GRACE_MS = 5000;
+
+/**
+ * A volume for one companion and the main command to share.
+ *
+ * A new volume belongs to root and nobody else can write to it, which is no
+ * use to an image with a user of its own. So it is opened up first, by the one
+ * container here that runs as root: it does nothing but `chmod` and exits.
+ */
+const room = async (image: string) => {
+  const made = await sh(["volume", "create"]);
+  if (made.code !== 0) throw new Error(`Could not create a volume: ${made.stderr.trim()}`);
+  const volume = made.stdout.trim();
+  const opened = await sh([
+    "run",
+    "--rm",
+    "--network",
+    "none",
+    "--user",
+    "0",
+    "--entrypoint",
+    "chmod",
+    "--volume",
+    `${volume}:/room`,
+    image,
+    "1777",
+    "/room",
+  ]);
+  if (opened.code !== 0) {
+    await sh(["volume", "rm", "-f", volume]).catch(() => undefined);
+    throw new Error(`Could not open a shared folder for a companion: ${opened.stderr.trim()}`);
+  }
+  return volume;
+};
+
+const run = async ({
+  image,
+  command,
+  files,
+  env,
+  cwd,
+  collect,
+  timeoutMs,
+  limits,
+  companions = [],
+}: Run) => {
+  const started = Date.now();
+  const volumes: string[] = [];
+  const containers: { discard: () => Promise<void> }[] = [];
+
+  try {
+    for (const _ of companions) volumes.push(await room(image));
+
+    // The main command sees every shared folder. Each companion sees its own.
+    const main = await prepare({
+      image,
+      command,
+      files,
+      env,
+      cwd,
+      limits,
+      mounts: companions.map((companion, index) => ({
+        volume: volumes[index]!,
+        at: companion.shared.main,
+      })),
+    });
+    containers.push(main);
+
+    const beside: { id: string }[] = [];
+    for (const [index, companion] of companions.entries()) {
+      const made = await prepare({
+        image: companion.image ?? image,
+        command: companion.command,
+        files: companion.files,
+        env: companion.env,
+        cwd: companion.cwd,
+        limits: companion.limits,
+        mounts: [{ volume: volumes[index]!, at: companion.shared.companion }],
+      });
+      containers.push(made);
+      beside.push(made);
+    }
 
     // `start -a` attaches, so this resolves when the command does. The timeout
     // kills the *client*, which is why the container is force-removed below
     // rather than trusted to have stopped.
-    const finished = await sh(["start", "-a", id], timeoutMs);
+    const running = sh(["start", "-a", main.id], timeoutMs);
+    // Companions after the main command, which is the one that listens. Given
+    // the same limit, so a companion cannot outlive a main command that hung.
+    const attached = beside.map(({ id }) => sh(["start", "-a", id], timeoutMs));
+
+    const finished = await running;
 
     // 137 is 128+SIGKILL: the wall-clock kill and the OOM killer both produce it,
     // so it alone cannot say which happened. Ask the daemon instead.
     let timedOut = false;
     if (finished.code !== 0) {
-      const state = await sh(["inspect", "-f", "{{.State.OOMKilled}} {{.State.ExitCode}}", id]);
+      const state = await sh([
+        "inspect",
+        "-f",
+        "{{.State.OOMKilled}} {{.State.ExitCode}}",
+        main.id,
+      ]);
       const [oom] = state.stdout.trim().split(" ");
       timedOut = finished.code === 137 && oom !== "true";
     }
@@ -239,7 +379,28 @@ const run = async ({ image, command, files, env, cwd, collect, timeoutMs, limits
     // running at this point, and taking a file off a container mid-run is fine:
     // whatever is there is what it managed to write, which is exactly what the
     // caller wants to see.
-    const produced = await collectFrom(id, collect ?? []);
+    const produced = await collectFrom(main.id, collect ?? []);
+
+    // A companion that is still going once the main command has gone has
+    // nobody left to talk to. A moment to leave, and then it is stopped.
+    const ended = await Promise.all(
+      beside.map(async ({ id }, index) => {
+        const waited = await Promise.race([
+          attached[index]!,
+          new Promise<undefined>((resolve) => setTimeout(resolve, COMPANION_GRACE_MS)),
+        ]);
+        if (!waited) await sh(["kill", id]).catch(() => undefined);
+        const output = waited ?? (await attached[index]!);
+        const state = await sh(["inspect", "-f", "{{.State.OOMKilled}} {{.State.ExitCode}}", id]);
+        const [oom, code] = state.stdout.trim().split(" ");
+        return {
+          stdout: output.stdout,
+          stderr: output.stderr,
+          code: Number.isFinite(Number(code)) ? Number(code) : output.code,
+          outOfMemory: oom === "true",
+        };
+      }),
+    );
 
     return {
       stdout: finished.stdout,
@@ -248,12 +409,12 @@ const run = async ({ image, command, files, env, cwd, collect, timeoutMs, limits
       timedOut,
       elapsedMs: Date.now() - started,
       files: produced,
+      ...(companions.length ? { companions: ended } : {}),
     };
   } finally {
-    // -f because a timed-out container is still running, and this is the only
-    // thing standing between a killed job and a container that outlives it.
-    await sh(["rm", "-f", id]).catch(() => undefined);
-    if (staging) await rm(staging, { recursive: true, force: true });
+    await Promise.all(containers.map((container) => container.discard()));
+    // After the containers, since a volume in use cannot be removed.
+    for (const volume of volumes) await sh(["volume", "rm", "-f", volume]).catch(() => undefined);
   }
 };
 
@@ -303,7 +464,18 @@ export default {
         );
       }
       const image = request.image;
-      return run({ ...request, image, ...clamp(request, await ceiling()) });
+      const allowed = await ceiling();
+      return run({
+        ...request,
+        image,
+        ...clamp(request, allowed),
+        // Each companion is held to the same ceiling as the command it sits
+        // beside. An entry in a container of its own is still an entry.
+        companions: request.companions?.map((companion) => ({
+          ...companion,
+          limits: clamp({ limits: companion.limits }, allowed).limits,
+        })),
+      });
     },
   },
 } satisfies Package;
