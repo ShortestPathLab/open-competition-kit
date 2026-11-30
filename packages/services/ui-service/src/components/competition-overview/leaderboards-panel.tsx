@@ -20,7 +20,6 @@ export function LeaderboardsPanel({
         {leaderboards && leaderboards.length > 1 ? (
           <Button
             variant="link"
-            size="sm"
             className="h-auto px-0"
             render={<Link to="/competitions/$id/leaderboards" params={{ id: competitionId }} />}
           >

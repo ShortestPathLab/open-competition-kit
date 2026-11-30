@@ -34,8 +34,8 @@ export const NOTE_TONES = {
   danger: "border-destructive/30 bg-destructive/5",
 } as const;
 
-export const NOTE_TITLE_TONES = {
-  info: "text-foreground",
+/** The colour of the icon beside a note's title. An `info` note has no icon. */
+export const NOTE_ICON_TONES = {
   success: "text-success",
   warning: "text-warning",
   danger: "text-destructive",

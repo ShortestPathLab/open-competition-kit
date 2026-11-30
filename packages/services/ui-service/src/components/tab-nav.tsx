@@ -48,9 +48,7 @@ export function TabNav({ tabs, variant = "pill" }: TabNavProps) {
           >
             {tab.label}
             {tab.badge !== undefined && (
-              <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-                {tab.badge}
-              </span>
+              <span className="text-xs tabular-nums text-muted-foreground">{tab.badge}</span>
             )}
           </Link>
         );

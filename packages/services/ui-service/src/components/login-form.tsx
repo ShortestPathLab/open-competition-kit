@@ -1,3 +1,4 @@
+import { ErrorNote } from "@/components/error-note";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -103,7 +104,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
                       onChange={(e) => setPassword(e.target.value)}
                     />
                   </Field>
-                  {error && <p className="text-sm text-destructive">{error}</p>}
+                  {error && <ErrorNote>{error}</ErrorNote>}
                   <Field>
                     <Button type="submit" disabled={busy} size="lg">
                       {pending === "email" ? "Signing in..." : "Sign in"}

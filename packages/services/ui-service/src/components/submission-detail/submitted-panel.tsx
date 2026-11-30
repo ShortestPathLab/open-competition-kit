@@ -49,7 +49,7 @@ export function SubmittedPanel({
                 </span>
                 {/* TODO(files): needs a route that resolves a FileRef to a signed
                     URL for whoever owns it. */}
-                <Button variant="ghost" size="sm" className="ml-auto" disabled>
+                <Button variant="ghost" className="ml-auto" disabled>
                   <Download className="size-3.5" />
                 </Button>
               </div>

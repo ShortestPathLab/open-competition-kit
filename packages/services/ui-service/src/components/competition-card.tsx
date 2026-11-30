@@ -1,4 +1,3 @@
-import { Badge } from "@/components/ui/badge";
 import { CompetitionIcon } from "@/components/entity-icon";
 import { Link } from "@tanstack/react-router";
 import { PencilRuler } from "lucide-react";
@@ -33,10 +32,10 @@ export function CompetitionCard({
         <div className="flex items-start justify-between gap-2">
           <p className="font-semibold tracking-tight group-hover:underline">{name}</p>
           {isDraft ? (
-            <Badge variant="secondary" className="shrink-0">
-              <PencilRuler />
+            <span className="flex shrink-0 items-center gap-1.5 text-sm font-medium text-muted-foreground">
+              <PencilRuler className="size-3.5" />
               Draft
-            </Badge>
+            </span>
           ) : null}
         </div>
         <p className="mt-0.5 text-sm text-muted-foreground">{organiser}</p>

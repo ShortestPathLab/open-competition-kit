@@ -77,13 +77,7 @@ export function ResultCell({
 
   if (headline && tone !== "destructive") {
     return (
-      <span
-        className={cn(
-          "text-sm font-semibold tabular-nums",
-          tone === "success" && "text-success",
-          className,
-        )}
-      >
+      <span className={cn("text-sm font-semibold tabular-nums", className)}>
         {formatScore(headline.value)}
       </span>
     );
@@ -158,7 +152,7 @@ export function QueryFailure({ error }: { error: unknown }) {
         <EmptyDescription>
           The server refused or failed the request, so nothing below is the real state of the
           competition.
-          <span className="mt-2 block font-mono text-xs text-destructive">{message}</span>
+          <span className="mt-2 block font-mono text-xs text-foreground">{message}</span>
         </EmptyDescription>
       </EmptyHeader>
     </Empty>

@@ -51,7 +51,7 @@ function StandingsRow({ entry }: { entry: StandingsEntry }) {
       >
         {entry.rank}
       </span>
-      <span className={cn("truncate text-sm font-medium", entry.isYou && "text-primary")}>
+      <span className={cn("truncate text-sm", entry.isYou ? "font-semibold" : "font-medium")}>
         {entry.isYou ? `You · ${entry.competitor}` : entry.competitor}
       </span>
       <span className="text-sm font-semibold tabular-nums">{formatScore(entry.score)}</span>
@@ -123,7 +123,6 @@ export function StandingsPanel({
           <div className="border-t border-border px-4 py-2.5">
             <Button
               variant="link"
-              size="sm"
               className="h-auto px-0"
               render={
                 <Link

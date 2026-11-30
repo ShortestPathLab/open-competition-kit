@@ -1,3 +1,4 @@
+import { ErrorNote } from "@/components/error-note";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -78,9 +79,9 @@ export function TrackChooser({
       </div>
 
       {mutation.isError ? (
-        <p className="text-sm font-medium text-destructive">
+        <ErrorNote>
           {mutation.error instanceof Error ? mutation.error.message : "Enrolment failed."}
-        </p>
+        </ErrorNote>
       ) : null}
     </>
   );

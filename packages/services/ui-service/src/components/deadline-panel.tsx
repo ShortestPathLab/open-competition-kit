@@ -1,6 +1,5 @@
-import { Panel } from "@/components/panel";
+import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/components/panel";
 import { cn } from "@/lib/utils";
-import { CalendarClock, Clock, LockKeyhole } from "lucide-react";
 import { useEffect, useState } from "react";
 import { formatInstant } from "@open-competition-kit/sdk/instant";
 import {
@@ -84,45 +83,42 @@ export function DeadlinePanel({ tracks }: { tracks: readonly TrackReports[] }) {
   const shown = schedule.milestones.slice(0, MILESTONE_LIMIT);
   const hidden = schedule.milestones.length - shown.length;
 
+  const title = countdown
+    ? countdown.label
+    : schedule.status === "closed"
+      ? "Submissions closed"
+      : "No deadline ahead";
+
+  // Nothing to put under the heading: no clock to run and no dates to list.
+  if (!countdown && !shown.length) {
+    return (
+      <Panel>
+        <PanelHeader className="border-b-0">
+          <PanelTitle>{title}</PanelTitle>
+        </PanelHeader>
+      </Panel>
+    );
+  }
+
   return (
     <Panel>
-      <div className="p-5">
+      <PanelHeader>
+        <PanelTitle>{title}</PanelTitle>
+      </PanelHeader>
+      <PanelBody>
         {countdown ? (
-          <>
-            <div
-              className={cn(
-                "flex items-center gap-2 text-xs font-medium",
-                schedule.status === "upcoming" ? "text-muted-foreground" : "text-warning",
-              )}
-            >
-              <Clock className="size-3.5 shrink-0" />
-              {countdown.label}
-            </div>
-            <div className="mt-3.5 grid grid-cols-4 gap-2">
-              <ClockUnit value={split?.days} label="days" />
-              <ClockUnit value={split?.hours} label="hrs" />
-              <ClockUnit value={split?.minutes} label="min" />
-              <ClockUnit value={split?.seconds} label="sec" />
-            </div>
-          </>
-        ) : (
-          <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-            {schedule.status === "closed" ? (
-              <>
-                <LockKeyhole className="size-3.5 shrink-0" />
-                Submissions have closed
-              </>
-            ) : (
-              <>
-                <CalendarClock className="size-3.5 shrink-0" />
-                No deadline ahead
-              </>
-            )}
+          <div className="grid grid-cols-4 gap-2">
+            <ClockUnit value={split?.days} label="days" />
+            <ClockUnit value={split?.hours} label="hrs" />
+            <ClockUnit value={split?.minutes} label="min" />
+            <ClockUnit value={split?.seconds} label="sec" />
           </div>
-        )}
+        ) : null}
 
         {shown.length ? (
-          <div className="mt-4 flex flex-col gap-2.5 border-t border-border pt-4">
+          <div
+            className={cn("flex flex-col gap-2.5", countdown && "mt-4 border-t border-border pt-4")}
+          >
             {shown.map((milestone) => (
               <MilestoneRow key={milestone.key} milestone={milestone} />
             ))}
@@ -133,7 +129,7 @@ export function DeadlinePanel({ tracks }: { tracks: readonly TrackReports[] }) {
             ) : null}
           </div>
         ) : null}
-      </div>
+      </PanelBody>
     </Panel>
   );
 }

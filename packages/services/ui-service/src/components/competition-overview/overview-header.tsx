@@ -2,7 +2,6 @@ import { CompetitionPageHeader } from "@/components/competition-page-header";
 import { CompetitionIcon } from "@/components/entity-icon";
 import { HeaderStats } from "@/components/page-header-band";
 import { Stat } from "@/components/stat-strip";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { CompetitionSummary } from "@/lib/competition-data";
 import { useIsAdmin } from "@/lib/use-admin";
@@ -50,10 +49,10 @@ export function OverviewHeader({
           {/* Only an organiser is ever handed a draft, so this doubles as a
               reminder that nobody else can reach this page. */}
           {isDraft(competition) ? (
-            <Badge variant="secondary">
-              <PencilRuler />
+            <span className="flex items-center gap-1.5 text-sm font-medium tracking-normal text-muted-foreground">
+              <PencilRuler className="size-3.5" />
               Draft, visible only to organisers
-            </Badge>
+            </span>
           ) : null}
         </span>
       }

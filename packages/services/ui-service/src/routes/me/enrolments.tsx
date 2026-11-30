@@ -78,7 +78,7 @@ function MeEnrolmentsPage() {
             <HeaderStats>
               <Stat label="Enrolled tracks" value={stats.tracks} />
               <Stat label="Open now" value={stats.open} />
-              <Stat label="Closing soon" value={stats.closing} emphasis={stats.closing > 0} />
+              <Stat label="Closing soon" value={stats.closing} />
               <Stat label="Submissions" value={stats.submissions} />
               {/* TODO(standings): the mockup also shows a best rank here. It
                   needs a per-user read across every leaderboard the reader

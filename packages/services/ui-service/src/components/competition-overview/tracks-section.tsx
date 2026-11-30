@@ -21,7 +21,6 @@ export function TracksSection({
         <h2 className="text-lg font-semibold tracking-tight">Tracks</h2>
         <Button
           variant="link"
-          size="sm"
           className="h-auto px-0"
           render={<Link to="/competitions/$id/tracks" params={{ id: competitionId }} />}
         >

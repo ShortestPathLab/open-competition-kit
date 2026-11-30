@@ -1,5 +1,6 @@
 import { MePageHeader } from "@/components/me-page-header";
 import { PageBody } from "@/components/page-header-band";
+import { StatusMark } from "@/components/status-mark";
 import { SectionHeader } from "@/components/section-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,7 +14,7 @@ import { ListSkeleton } from "@/components/skeletons";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { authClient } from "@/lib/auth-client";
 import { useMayClaim } from "@/lib/use-admin";
-import { Lock, LogOut, ShieldCheck } from "lucide-react";
+import { Lock, LogOut, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 
 export const Route = createFileRoute("/me/settings")({
@@ -47,7 +48,7 @@ function ClaimPrompt() {
         </p>
       </div>
       <Link to="/me/verify">
-        <Button size="sm">Confirm account</Button>
+        <Button>Confirm account</Button>
       </Link>
     </div>
   );
@@ -120,9 +121,11 @@ function MeSettingsPage() {
                 label="Email verified"
                 value={
                   user.emailVerified ? (
-                    <span className="text-success">Verified</span>
+                    <StatusMark tone="success">Verified</StatusMark>
                   ) : (
-                    <span className="text-warning">Not verified</span>
+                    <StatusMark tone="pending" icon={TriangleAlert}>
+                      Not verified
+                    </StatusMark>
                   )
                 }
               />

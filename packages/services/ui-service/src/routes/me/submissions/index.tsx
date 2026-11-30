@@ -61,7 +61,7 @@ function MeSubmissionsPage() {
               {outcomes ? (
                 <>
                   <Stat label="Scored" value={stats.scored} />
-                  <Stat label="Failed" value={stats.failed} emphasis={stats.failed > 0} />
+                  <Stat label="Failed" value={stats.failed} />
                 </>
               ) : null}
             </HeaderStats>

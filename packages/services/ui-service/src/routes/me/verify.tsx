@@ -7,6 +7,7 @@
  * already shows whether an account is confirmed; this is how it becomes so on a
  * deployment with nothing to send mail with.
  */
+import { ErrorNote } from "@/components/error-note";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { KeyRound, ShieldCheck } from "lucide-react";
 import { useState } from "react";
@@ -84,9 +85,9 @@ function VerifyPage() {
               </Field>
 
               {failure ? (
-                <p className="text-sm text-destructive" role="alert">
+                <ErrorNote>
                   {failure}
-                </p>
+                </ErrorNote>
               ) : null}
 
               <Button type="submit" disabled={claim.isPending || token.trim().length === 0}>

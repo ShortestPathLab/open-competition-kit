@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 const toneClasses = {
-  neutral: "border-border bg-muted text-muted-foreground",
-  destructive: "border-destructive/20 bg-destructive/10 text-destructive",
+  neutral: "text-muted-foreground",
+  destructive: "text-muted-foreground",
 } as const;
 
 export type StatusScreenProps = {
@@ -46,12 +46,7 @@ export function StatusScreen({
       )}
     >
       <div className="w-full max-w-lg animate-in fade-in slide-in-from-bottom-3 duration-500 [animation-timing-function:cubic-bezier(0.16,1,0.3,1)] motion-reduce:animate-none">
-        <span
-          className={cn(
-            "inline-flex items-center rounded-md border px-2 py-1 font-mono text-xs font-medium",
-            toneClasses[tone],
-          )}
-        >
+        <span className={cn("block text-sm font-semibold tabular-nums", toneClasses[tone])}>
           {code}
         </span>
         <h1 className="mt-5 text-3xl font-bold tracking-tight text-balance sm:text-4xl">{title}</h1>

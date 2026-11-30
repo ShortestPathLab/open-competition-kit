@@ -22,7 +22,7 @@ export function SubmissionsPanel({
     <PreviewPanel
       title="Submissions"
       seeAll={
-        <Button variant="outline" size="sm" render={<Link to="/me/submissions" />}>
+        <Button variant="outline" render={<Link to="/me/submissions" />}>
           See all
         </Button>
       }

@@ -1,11 +1,27 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Check, CircleCheck, CircleDashed, CircleX, Copy, ExternalLink } from "lucide-react";
+import {
+  Check,
+  CircleAlert,
+  CircleCheck,
+  CircleDashed,
+  CircleX,
+  Copy,
+  ExternalLink,
+  TriangleAlert,
+} from "lucide-react";
 import { useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { SurfaceAction, SurfaceItem, SurfaceNote } from "@open-competition-kit/sdk/surface";
-import { BUTTON_VARIANTS, ICONS, NOTE_TITLE_TONES, NOTE_TONES, STEP_TONES } from "./tokens";
+import { BUTTON_VARIANTS, ICONS, NOTE_ICON_TONES, NOTE_TONES, STEP_TONES } from "./tokens";
+
+const NOTE_ICONS = { success: CircleCheck, warning: TriangleAlert, danger: CircleAlert } as const;
+
+function NoteIcon({ tone }: { tone: keyof typeof NOTE_ICONS }) {
+  const Icon = NOTE_ICONS[tone];
+  return <Icon aria-hidden className={cn("mt-0.5 size-3.5 shrink-0", NOTE_ICON_TONES[tone])} />;
+}
 
 /**
  * A contributed link. A plain anchor either way: an internal href is rare, and
@@ -17,7 +33,6 @@ export function ActionButton({ action, full }: { action: SurfaceAction; full?: b
 
   return (
     <Button
-      size="sm"
       variant={BUTTON_VARIANTS[action.style ?? "secondary"]}
       className={cn(full && "w-full")}
       render={
@@ -51,7 +66,10 @@ export function Note({
   return (
     <div className={cn("rounded-xl border p-4", NOTE_TONES[tone])}>
       {note.title ? (
-        <p className={cn("text-sm font-semibold", NOTE_TITLE_TONES[tone])}>{note.title}</p>
+        <p className="flex items-start gap-1.5 text-sm font-semibold">
+          {tone === "info" ? null : <NoteIcon tone={tone} />}
+          {note.title}
+        </p>
       ) : null}
       {note.body ? (
         <div

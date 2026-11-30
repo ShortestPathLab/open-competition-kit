@@ -24,7 +24,6 @@ export function TrackAction({
     return (
       <Button
         variant="outline"
-        size="sm"
         render={
           <Link
             to="/competitions/$id/tracks/$trackId"
@@ -40,7 +39,6 @@ export function TrackAction({
   if (entered) {
     return (
       <Button
-        size="sm"
         render={
           <Link
             to="/competitions/$id/submissions/new"
@@ -57,7 +55,6 @@ export function TrackAction({
   return (
     <Button
       variant="outline"
-      size="sm"
       render={
         <Link
           to="/competitions/$id/enrol"

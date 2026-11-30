@@ -74,12 +74,7 @@ function ResultCell({ outcome, loading }: { outcome?: SubmissionOutcome; loading
   // failed run has no score to print, and printing zero would invent one.
   if (headline && tone !== "destructive") {
     return (
-      <span
-        className={cn(
-          "justify-self-end text-sm font-semibold tabular-nums",
-          tone === "success" && "text-success",
-        )}
-      >
+      <span className={cn("justify-self-end text-sm font-semibold tabular-nums")}>
         {formatScore(headline.value)}
       </span>
     );

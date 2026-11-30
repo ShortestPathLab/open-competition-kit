@@ -1,9 +1,9 @@
-import { StatusPill } from "@/components/status-pill";
+import { StatusMark } from "@/components/status-mark";
 import { describeJobStatus } from "@/lib/submission-readout";
 
 /**
  * A job's status, coloured by what the word means rather than by matching one
- * exact spelling. `describeJobStatus` owns the vocabulary, `StatusPill` owns
+ * exact spelling. `describeJobStatus` owns the vocabulary, `StatusMark` owns
  * the paint, and this joins them.
  */
 export function JobStatusBadge({
@@ -17,8 +17,8 @@ export function JobStatusBadge({
   const { tone, label, isSettled } = describeJobStatus(status);
 
   return (
-    <StatusPill tone={tone} pulse={!isSettled} className={className}>
+    <StatusMark tone={tone} pulse={!isSettled} className={className}>
       {label}
-    </StatusPill>
+    </StatusMark>
   );
 }

@@ -129,7 +129,7 @@ export function RunCard({
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className={cn("text-sm font-semibold", selected && "text-primary")}>
+        <span className="text-sm font-semibold">
           Run {index + 1}
         </span>
         <JobStatusBadge status={job.status} />

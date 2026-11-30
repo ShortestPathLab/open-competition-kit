@@ -48,8 +48,8 @@ export function NavLinks({ variant }: { variant: "desktop" | "mobile" }) {
           : "px-3 py-2 hover:bg-muted hover:text-foreground",
         match({ to: link.href, fuzzy: true }) &&
           (variant === "desktop"
-            ? "text-primary font-medium"
-            : "bg-muted text-primary font-medium"),
+            ? "text-foreground font-medium"
+            : "bg-muted text-foreground font-medium"),
       )}
     >
       {link.label}

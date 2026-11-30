@@ -1,3 +1,5 @@
+import { ErrorNote } from "@/components/error-note";
+import { StatusMark } from "@/components/status-mark";
 import { omit } from "es-toolkit";
 import { AlertTriangle, Check, Copy, Info, Loader2, RefreshCw, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -142,14 +144,9 @@ function SettingSection({
                 </label>
                 <p className="mt-0.5 font-mono text-xs text-muted-foreground">{field.id}</p>
                 {kind === "secret" ? (
-                  <p
-                    className={cn(
-                      "mt-1 text-xs",
-                      field.set ? "text-success" : "text-muted-foreground",
-                    )}
-                  >
+                  <StatusMark tone={field.set ? "success" : "unknown"} className="mt-1 text-xs">
                     {field.set ? "Configured" : "Not set"}
-                  </p>
+                  </StatusMark>
                 ) : null}
               </div>
               <div className="min-w-0">
@@ -161,7 +158,7 @@ function SettingSection({
                   onInvalid={(message) => onInvalid(id, message)}
                 />
                 {malformed[id] ? (
-                  <p className="mt-1.5 text-xs text-destructive">{malformed[id]}</p>
+                  <ErrorNote className="mt-1.5 text-xs">{malformed[id]}</ErrorNote>
                 ) : field.description ? (
                   <p className="mt-1.5 max-w-prose text-xs text-muted-foreground">
                     {field.description}
@@ -310,8 +307,8 @@ export function SettingsForm({
             </PanelHeader>
 
             {nodeIssue ? (
-              <div className="flex items-start gap-2 border-b border-border bg-destructive/8 px-5 py-3 text-sm text-destructive">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+              <div className="flex items-start gap-2 border-b border-border bg-destructive/8 px-5 py-3 text-sm">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
                 <span>{nodeIssue}</span>
               </div>
             ) : null}
@@ -394,11 +391,11 @@ export function SettingsForm({
 
       <div className="flex flex-wrap items-center justify-end gap-3">
         {badFields.length ? (
-          <p className="mr-auto text-sm text-destructive">
+          <ErrorNote className="mr-auto">
             {badFields.length === 1
               ? "One field is not valid JSON yet."
               : `${badFields.length} fields are not valid JSON yet.`}
-          </p>
+          </ErrorNote>
         ) : edits.length ? (
           <p className="mr-auto text-sm text-muted-foreground">
             {edits.length === 1 ? "1 section changed" : `${edits.length} sections changed`}

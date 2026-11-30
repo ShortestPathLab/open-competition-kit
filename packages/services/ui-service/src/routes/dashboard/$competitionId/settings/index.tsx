@@ -1,3 +1,4 @@
+import { ErrorNote } from "@/components/error-note";
 import { createFileRoute } from "@tanstack/react-router";
 import { FlaskConical, Info, SearchX, TriangleAlert } from "lucide-react";
 import { useState } from "react";
@@ -186,9 +187,9 @@ function SettingsPage() {
           />
 
           {save.isError ? (
-            <p className="text-sm text-destructive">
+            <ErrorNote>
               The save could not run: {(save.error as Error).message}
-            </p>
+            </ErrorNote>
           ) : null}
 
           <RestartPrompt open={asking} onDismiss={() => setAsking(false)} />

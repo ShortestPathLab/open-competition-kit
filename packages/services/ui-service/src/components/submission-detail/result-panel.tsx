@@ -45,14 +45,11 @@ export function ResultPanel({
       ) : (
         <>
           {readout.meta.length > 0 ? (
-            <div className="flex flex-wrap gap-2 px-5 pt-4">
+            <div className="flex flex-wrap gap-x-6 gap-y-1 px-5 pt-4">
               {readout.meta.map((entry) => (
-                <span
-                  key={entry.key}
-                  className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground"
-                >
+                <span key={entry.key} className="text-sm text-muted-foreground">
                   {entry.label}{" "}
-                  <b className="font-semibold text-foreground tabular-nums">
+                  <b className="font-medium text-foreground tabular-nums">
                     {formatResultValue(entry.value)}
                   </b>
                 </span>
@@ -85,7 +82,7 @@ export function ResultPanel({
             {readout.headline ? (
               <div className="mt-1 flex items-center justify-between gap-4 rounded-lg bg-muted px-3 py-2.5">
                 <span className="text-sm font-semibold">{readout.headline.label}</span>
-                <span className="text-lg font-semibold text-primary tabular-nums">
+                <span className="text-lg font-semibold tabular-nums">
                   {formatScore(readout.headline.value)}
                 </span>
               </div>

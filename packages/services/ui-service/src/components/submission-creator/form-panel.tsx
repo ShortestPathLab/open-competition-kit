@@ -1,3 +1,4 @@
+import { ErrorNote } from "@/components/error-note";
 import { FormSkeleton } from "@/components/skeletons";
 import { Loader2 } from "lucide-react";
 import type { SubmissionCreatorState } from "./use-submission-creator";
@@ -25,9 +26,9 @@ export function FormPanel({
       {formLoading ? <FormSkeleton fields={4} /> : null}
 
       {formIsError ? (
-        <p className="text-sm font-medium text-destructive">
+        <ErrorNote>
           {messageOf(formError, "The form failed to load.")}
-        </p>
+        </ErrorNote>
       ) : null}
 
       {formDef ? (
@@ -47,9 +48,9 @@ export function FormPanel({
       ) : null}
 
       {mutation.isError ? (
-        <p className="text-sm font-medium text-destructive">
+        <ErrorNote>
           {messageOf(mutation.error, "Submission failed.")}
-        </p>
+        </ErrorNote>
       ) : null}
 
       {mutation.isSuccess ? (

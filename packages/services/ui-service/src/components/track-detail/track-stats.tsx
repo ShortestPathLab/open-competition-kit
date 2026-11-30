@@ -73,7 +73,6 @@ export function TrackStats({
             <span className="font-sans text-base">{isEnrolled ? "Enrolled" : "Not enrolled"}</span>
           )
         }
-        emphasis={isEnrolled}
       />
     </HeaderStats>
   );

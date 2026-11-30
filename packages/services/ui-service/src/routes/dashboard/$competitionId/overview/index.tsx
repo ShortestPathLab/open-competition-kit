@@ -86,7 +86,6 @@ function AdminOverviewPage() {
               rows.length > RECENT ? (
                 <Button
                   variant="outline"
-                  size="sm"
                   render={
                     <Link to="/dashboard/$competitionId/submissions" params={{ competitionId }} />
                   }
@@ -110,7 +109,6 @@ function AdminOverviewPage() {
             actions={
               <Button
                 variant="outline"
-                size="sm"
                 render={
                   <Link to="/dashboard/$competitionId/participants" params={{ competitionId }} />
                 }

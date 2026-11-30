@@ -27,7 +27,7 @@ function TracksPage() {
             <Stat label="Tracks" value={trackCount} />
             {trackCount > 0 ? <Stat label="Open now" value={openCount} /> : null}
             {enteredCount > 0 ? (
-              <Stat label="You have entered" value={enteredCount} emphasis />
+              <Stat label="You have entered" value={enteredCount} />
             ) : null}
             {nextDeadline ? (
               <Stat

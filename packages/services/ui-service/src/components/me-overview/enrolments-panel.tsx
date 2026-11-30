@@ -29,7 +29,6 @@ function EnrolmentCard({
       <div className="mt-3 flex flex-wrap gap-2">
         <Button
           variant="outline"
-          size="sm"
           render={
             <Link
               to="/competitions/$id/tracks/$trackId"
@@ -44,7 +43,6 @@ function EnrolmentCard({
         </Button>
         <Button
           variant="outline"
-          size="sm"
           render={
             <Link
               to="/competitions/$id/submissions/new"
@@ -72,7 +70,7 @@ export function EnrolmentsPanel({
     <PreviewPanel
       title="Enrolments"
       seeAll={
-        <Button variant="outline" size="sm" render={<Link to="/me/enrolments" />}>
+        <Button variant="outline" render={<Link to="/me/enrolments" />}>
           See all
         </Button>
       }

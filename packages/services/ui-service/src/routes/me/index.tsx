@@ -55,7 +55,7 @@ function MeIndexPage() {
               {competition ? null : <Stat label="Competitions" value={stats.competitions} />}
               {oneTrack ? null : <Stat label="Enrolled tracks" value={stats.tracks} />}
               <Stat label="Submissions" value={stats.submissions} />
-              <Stat label="Closing soon" value={stats.closing} emphasis={stats.closing > 0} />
+              <Stat label="Closing soon" value={stats.closing} />
             </HeaderStats>
           ) : undefined
         }

@@ -1,4 +1,4 @@
-import { StatusPill, type PillTone } from "@/components/status-pill";
+import { StatusMark, type MarkTone } from "@/components/status-mark";
 import { cn } from "@/lib/utils";
 import { CalendarClock, CircleCheck, LockKeyhole } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -41,7 +41,7 @@ export function usePhase(reports: readonly GateReport[]): Phase {
   return phaseOf(reports, useNow());
 }
 
-const PHASE_TONES: Record<Phase, PillTone> = {
+const PHASE_TONES: Record<Phase, MarkTone> = {
   open: "success",
   closing: "pending",
   upcoming: "unknown",
@@ -84,15 +84,14 @@ export function SubmissionWindowBadge({ reports }: { reports: readonly GateRepor
   const Icon = PHASE_ICONS[phase];
 
   return (
-    <StatusPill tone={PHASE_TONES[phase]} pulse={phase === "closing"}>
-      <Icon className="size-3" />
+    <StatusMark tone={PHASE_TONES[phase]} icon={Icon} pulse={phase === "closing"}>
       {labelFor(reports, phase)}
-    </StatusPill>
+    </StatusMark>
   );
 }
 
 /**
- * A track's status in the space a list column has: a pill, how far away whatever
+ * A track's status in the space a list column has: the phase, how far away whatever
  * happens next is, and the instant itself underneath in the reader's timezone.
  */
 export function WindowStatus({
@@ -112,12 +111,14 @@ export function WindowStatus({
       ? "no longer accepting submissions"
       : "no closing date";
 
+  const Icon = PHASE_ICONS[phase];
+
   return (
-    <div className={cn("min-w-0", className)}>
-      <StatusPill tone={PHASE_TONES[phase]} pulse={phase === "closing"}>
+    <div className={cn("min-w-0 text-sm", className)}>
+      <StatusMark tone={PHASE_TONES[phase]} icon={Icon} pulse={phase === "closing"}>
         {labelFor(reports, phase)}
-      </StatusPill>
-      <p className="mt-1.5 text-xs text-muted-foreground">{summary}</p>
+      </StatusMark>
+      <p className="mt-1 text-xs text-muted-foreground">{summary}</p>
       {next?.at ? (
         <time dateTime={next.at} className="mt-0.5 block text-xs text-muted-foreground/80">
           {formatInstant(next.at)}
@@ -127,7 +128,7 @@ export function WindowStatus({
   );
 }
 
-const STATE_TONES: Record<GateReport["state"], PillTone> = {
+const STATE_TONES: Record<GateReport["state"], MarkTone> = {
   ok: "success",
   pending: "pending",
   blocked: "destructive",
@@ -150,7 +151,7 @@ export function SubmissionWindowSummary({ reports }: { reports: readonly GateRep
         <div key={report.gate} className="flex items-center justify-between gap-4 px-4 py-3">
           <dt className="min-w-0 text-muted-foreground">{report.detail ?? report.label}</dt>
           <dd className="shrink-0">
-            <StatusPill tone={STATE_TONES[report.state]}>{report.label}</StatusPill>
+            <StatusMark tone={STATE_TONES[report.state]}>{report.label}</StatusMark>
           </dd>
         </div>
       ))}

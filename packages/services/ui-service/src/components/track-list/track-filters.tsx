@@ -21,7 +21,7 @@ function FilterButton({
       aria-pressed={active}
       className={cn(
         "inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-        active ? "bg-brand-subtle text-primary" : "text-muted-foreground hover:text-foreground",
+        active ? "bg-brand-subtle text-foreground" : "text-muted-foreground hover:text-foreground",
       )}
     >
       {children}

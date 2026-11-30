@@ -129,16 +129,13 @@ export function EnrolmentRow({
         {phase === "closed" ? (
           // The button stays and says why rather than vanishing, which would
           // leave a closed row looking broken.
-          <Button variant="outline" size="sm" disabled>
+          <Button variant="outline" disabled>
             Closed
           </Button>
         ) : phase === "upcoming" ? (
-          <Button size="sm" disabled>
-            Not open yet
-          </Button>
+          <Button disabled>Not open yet</Button>
         ) : (
           <Button
-            size="sm"
             render={
               <Link
                 to="/competitions/$id/submissions/new"
@@ -152,7 +149,6 @@ export function EnrolmentRow({
         )}
         <Button
           variant="outline"
-          size="sm"
           render={
             <Link
               to="/competitions/$id/tracks/$trackId"

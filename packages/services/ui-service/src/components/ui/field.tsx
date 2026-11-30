@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 
+import { CircleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
@@ -51,7 +52,7 @@ function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-const fieldVariants = cva("data-[invalid=true]:text-destructive gap-2 group/field flex w-full", {
+const fieldVariants = cva("gap-2 group/field flex w-full", {
   variants: {
     orientation: {
       vertical: "flex-col *:w-full [&>.sr-only]:w-auto",
@@ -202,10 +203,11 @@ function FieldError({
     <div
       role="alert"
       data-slot="field-error"
-      className={cn("text-destructive text-sm font-normal", className)}
+      className={cn("flex items-start gap-1.5 text-sm font-normal", className)}
       {...props}
     >
-      {content}
+      <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0 text-destructive" />
+      <div className="min-w-0">{content}</div>
     </div>
   );
 }
