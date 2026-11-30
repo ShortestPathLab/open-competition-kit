@@ -187,9 +187,7 @@ function SettingsPage() {
           />
 
           {save.isError ? (
-            <ErrorNote>
-              The save could not run: {(save.error as Error).message}
-            </ErrorNote>
+            <ErrorNote>The save could not run: {(save.error as Error).message}</ErrorNote>
           ) : null}
 
           <RestartPrompt open={asking} onDismiss={() => setAsking(false)} />

@@ -20,7 +20,7 @@ function CompetitionSubmissionCreatePage() {
   const { trackId } = Route.useSearch();
   const { data: competition } = useCompetition(id);
 
-  if (!competition) return <PageSkeleton />;
+  if (!competition) return <PageSkeleton rail />;
 
   const track = competition.tracks.find((candidate) => candidate.id === trackId);
 

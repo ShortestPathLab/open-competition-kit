@@ -93,7 +93,7 @@ function AdminSubmissionDetailPage() {
     },
   });
 
-  if (isLoading) return <PageSkeleton />;
+  if (isLoading) return <PageSkeleton rail />;
 
   if (isError || !detail) {
     return (

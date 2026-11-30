@@ -84,11 +84,7 @@ function VerifyPage() {
                 </FieldDescription>
               </Field>
 
-              {failure ? (
-                <ErrorNote>
-                  {failure}
-                </ErrorNote>
-              ) : null}
+              {failure ? <ErrorNote>{failure}</ErrorNote> : null}
 
               <Button type="submit" disabled={claim.isPending || token.trim().length === 0}>
                 <KeyRound className="size-3.5" />

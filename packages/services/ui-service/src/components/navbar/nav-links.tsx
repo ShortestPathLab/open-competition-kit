@@ -1,14 +1,26 @@
+import { Skeleton } from "@/components/ui/skeleton";
 import { useSingleEntity } from "@/lib/competition-fn";
 import { cn } from "@/lib/utils";
 import { Link, useMatchRoute } from "@tanstack/react-router";
-import Avatar from "boring-avatars";
 
-export function Brand({ appName }: { appName: string }) {
+/**
+ * The site's name, and the organiser's picture when the config gives one.
+ *
+ * The same size as the links beside it. The weight is what sets it apart.
+ */
+export function Brand({
+  appName,
+  icon,
+}: {
+  /** Absent while the config loads, which draws a placeholder of about a name's width. */
+  appName?: string;
+  icon?: string;
+}) {
+  if (appName === undefined) return <Skeleton className="h-4 w-28" aria-label="Loading" />;
+
   return (
-    <Link to="/" className="flex min-w-0 items-center gap-2 font-semibold text-lg">
-      <div className="h-6 w-6 shrink-0 rounded-full bg-muted">
-        <Avatar name={appName} width="100%" height="100%" />
-      </div>
+    <Link to="/" className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+      {icon ? <img src={icon} alt="" className="size-6 shrink-0 rounded-md object-cover" /> : null}
       <span className="truncate">{appName}</span>
     </Link>
   );
@@ -27,7 +39,7 @@ export function Brand({ appName }: { appName: string }) {
  */
 export function NavLinks({ variant }: { variant: "desktop" | "mobile" }) {
   const match = useMatchRoute();
-  const { competition } = useSingleEntity();
+  const { competition, isLoading } = useSingleEntity();
 
   const publicLinks = [
     competition
@@ -55,6 +67,19 @@ export function NavLinks({ variant }: { variant: "desktop" | "mobile" }) {
       {link.label}
     </Link>
   ));
+
+  // Until the catalogue is in, the first link could be either "Competitions" or
+  // the one competition's name. A placeholder holds its place so the wrong one
+  // does not show first and then change.
+  if (isLoading) {
+    links[0] = (
+      <Skeleton
+        key="loading"
+        aria-label="Loading"
+        className={variant === "desktop" ? "mx-2 h-4 w-24" : "mx-3 my-2.5 h-4 w-32"}
+      />
+    );
+  }
 
   if (variant === "desktop") return <>{links}</>;
   return <nav className="flex flex-col gap-1">{links}</nav>;

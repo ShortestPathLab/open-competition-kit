@@ -10,7 +10,8 @@ function FilterButton({
   children,
 }: {
   active: boolean;
-  count: number;
+  /** Absent while the list loads, which leaves the number off. */
+  count?: number;
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -25,7 +26,9 @@ function FilterButton({
       )}
     >
       {children}
-      <span className="text-xs tabular-nums opacity-70">{count}</span>
+      {count === undefined ? null : (
+        <span className="text-xs tabular-nums opacity-70">{count}</span>
+      )}
     </button>
   );
 }
@@ -40,6 +43,7 @@ type TrackFiltersProps = Pick<
   | "openCount"
   | "enteredCount"
   | "isSignedIn"
+  | "isLoading"
 >;
 
 export function TrackFilters({
@@ -51,6 +55,7 @@ export function TrackFilters({
   openCount,
   enteredCount,
   isSignedIn,
+  isLoading,
 }: TrackFiltersProps) {
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -65,12 +70,16 @@ export function TrackFilters({
         aria-label="Filter tracks"
         className="flex gap-1 rounded-lg border border-border bg-card p-1"
       >
-        <FilterButton active={filter === "all"} count={totalCount} onClick={() => setFilter("all")}>
+        <FilterButton
+          active={filter === "all"}
+          count={isLoading ? undefined : totalCount}
+          onClick={() => setFilter("all")}
+        >
           All
         </FilterButton>
         <FilterButton
           active={filter === "open"}
-          count={openCount}
+          count={isLoading ? undefined : openCount}
           onClick={() => setFilter("open")}
         >
           Open now
@@ -79,7 +88,7 @@ export function TrackFilters({
         {isSignedIn ? (
           <FilterButton
             active={filter === "entered"}
-            count={enteredCount}
+            count={isLoading ? undefined : enteredCount}
             onClick={() => setFilter("entered")}
           >
             Entered

@@ -1,3 +1,4 @@
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 /**
@@ -38,6 +39,7 @@ const TONE_SURFACES = {
 
 interface StatProps {
   label: React.ReactNode;
+  /** Left `undefined` while the number is still loading, which draws a placeholder. */
   value: React.ReactNode;
   /** Tint the whole cell, for a stat that reports an outcome. */
   tone?: keyof typeof TONE_SURFACES;
@@ -56,10 +58,12 @@ export function Stat({ label, value, tone, className }: StatProps) {
       <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </div>
-      <div
-        className="mt-1.5 text-xl font-semibold tracking-tight tabular-nums text-foreground"
-      >
-        {value}
+      <div className="mt-1.5 text-xl font-semibold tracking-tight tabular-nums text-foreground">
+        {value === undefined ? (
+          <Skeleton className="h-7 w-12 bg-foreground/10" aria-label="Loading" />
+        ) : (
+          value
+        )}
       </div>
     </div>
   );

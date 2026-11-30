@@ -59,6 +59,8 @@ export function useSingleEntity() {
   const data = hydrated ? fetched : undefined;
 
   return {
+    /** Whether the catalogue is still on its way, so neither answer below is in yet. */
+    isLoading: data === undefined,
     /** The only competition the reader can see, if there is exactly one. */
     competition: data?.competitions.length === 1 ? data.competitions[0] : undefined,
     /**

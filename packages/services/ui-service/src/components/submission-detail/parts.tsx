@@ -129,9 +129,7 @@ export function RunCard({
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold">
-          Run {index + 1}
-        </span>
+        <span className="text-sm font-semibold">Run {index + 1}</span>
         <JobStatusBadge status={job.status} />
       </div>
       {/* No job id. "Run 2" is what somebody calls this when they ask about it,

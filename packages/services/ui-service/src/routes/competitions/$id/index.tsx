@@ -18,7 +18,7 @@ function CompetitionOverviewPage() {
   const { competition, leaderboards, submissionCount, enrolmentCount, ...rail } =
     useCompetitionOverview(id);
 
-  if (!competition) return <PageSkeleton />;
+  if (!competition) return <PageSkeleton rail />;
 
   return (
     <>
@@ -26,8 +26,8 @@ function CompetitionOverviewPage() {
         competitionId={id}
         competition={competition}
         leaderboardCount={leaderboards?.length ?? 0}
-        enrolmentCount={enrolmentCount ?? 0}
-        submissionCount={submissionCount ?? 0}
+        enrolmentCount={enrolmentCount}
+        submissionCount={submissionCount}
       />
 
       <PageBody>

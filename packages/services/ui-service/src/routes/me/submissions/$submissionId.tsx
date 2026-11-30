@@ -126,7 +126,7 @@ function SubmissionDetailPage() {
     },
   });
 
-  if (sessionLoading || isLoading) return <PageSkeleton />;
+  if (sessionLoading || isLoading) return <PageSkeleton rail />;
 
   if (!session?.user) {
     return (

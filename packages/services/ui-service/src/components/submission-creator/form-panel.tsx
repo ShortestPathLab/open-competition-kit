@@ -26,9 +26,7 @@ export function FormPanel({
       {formLoading ? <FormSkeleton fields={4} /> : null}
 
       {formIsError ? (
-        <ErrorNote>
-          {messageOf(formError, "The form failed to load.")}
-        </ErrorNote>
+        <ErrorNote>{messageOf(formError, "The form failed to load.")}</ErrorNote>
       ) : null}
 
       {formDef ? (
@@ -48,9 +46,7 @@ export function FormPanel({
       ) : null}
 
       {mutation.isError ? (
-        <ErrorNote>
-          {messageOf(mutation.error, "Submission failed.")}
-        </ErrorNote>
+        <ErrorNote>{messageOf(mutation.error, "Submission failed.")}</ErrorNote>
       ) : null}
 
       {mutation.isSuccess ? (

@@ -1,20 +1,60 @@
+import { HeaderStats, PageBody, PageHeaderBand } from "@/components/page-header-band";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useHasBanner } from "@/lib/banner";
 import { cn } from "@/lib/utils";
 
 /**
- * Generic full-page loading placeholder used while a route's primary data
- * resolves. Mirrors the common heading + hero + content layout so the page
- * doesn't jump when the real content arrives.
+ * A whole page that is still loading: the header band, then the body.
+ *
+ * Built from the same band and body the real pages use, so the placeholder has
+ * their width and padding and nothing moves sideways when the content arrives.
+ * Inside a competition that has a banner, the band is painted over it the way
+ * the loaded page's will be.
  */
-export function PageSkeleton({ className, ...props }: React.ComponentProps<"div">) {
+export function PageSkeleton({
+  rail = false,
+  className,
+}: {
+  /** For a page that puts a narrower column beside its main one. */
+  rail?: boolean;
+  className?: string;
+}) {
+  const banner = useHasBanner();
+
   return (
-    <div role="status" aria-label="Loading" className={cn("space-y-6", className)} {...props}>
-      <div className="space-y-3">
-        <Skeleton className="h-8 w-56 max-w-full" />
-        <Skeleton className="h-4 w-80 max-w-full" />
-      </div>
-      <Skeleton className="h-40 w-full rounded-xl" />
-      <Skeleton className="h-64 w-full rounded-xl" />
+    <div role="status" aria-label="Loading" className={className}>
+      <PageHeaderBand
+        banner={banner}
+        breadcrumb={<Skeleton className="h-5 w-48 max-w-full" />}
+        title={<Skeleton className="h-8 w-64 max-w-full sm:h-9" />}
+        description={<Skeleton className="h-4 w-80 max-w-full" />}
+        meta={
+          <HeaderStats>
+            {Array.from({ length: 3 }).map((_, index) => (
+              <Skeleton key={index} className="h-[82px] rounded-md" />
+            ))}
+          </HeaderStats>
+        }
+      />
+      <PageBody>
+        <div
+          className={cn(
+            "grid grid-cols-1 gap-6",
+            rail && "lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)] lg:gap-8",
+          )}
+        >
+          <div className="space-y-6">
+            <Skeleton className="h-40 w-full rounded-xl" />
+            <Skeleton className="h-64 w-full rounded-xl" />
+          </div>
+          {rail ? (
+            <div className="space-y-6">
+              <Skeleton className="h-44 w-full rounded-xl" />
+              <Skeleton className="h-44 w-full rounded-xl" />
+            </div>
+          ) : null}
+        </div>
+      </PageBody>
     </div>
   );
 }
@@ -38,7 +78,7 @@ export function ListSkeleton({
       {Array.from({ length: rows }).map((_, index) => (
         <div
           key={index}
-          className="flex items-center justify-between gap-3 rounded-lg border border-border p-4"
+          className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
         >
           <div className="flex-1 space-y-2">
             <Skeleton className="h-4 w-1/3" />
@@ -82,11 +122,11 @@ export function CardSkeleton({ className, ...props }: React.ComponentProps<"div"
     <div
       role="status"
       aria-label="Loading"
-      className={cn("overflow-hidden rounded-lg border border-border", className)}
+      className={cn("overflow-hidden rounded-xl border border-border bg-card", className)}
       {...props}
     >
       <Skeleton className="aspect-4/3 w-full rounded-none" />
-      <div className="space-y-2 p-3">
+      <div className="space-y-2 p-4">
         <Skeleton className="h-4 w-2/3" />
         <Skeleton className="h-3 w-1/2" />
       </div>

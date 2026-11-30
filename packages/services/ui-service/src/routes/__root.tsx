@@ -15,7 +15,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 
 const getAppConfig = createServerFn({ method: "GET" }).handler(async () => {
   const config = (await sdk.config.get()).value;
-  return { name: config?.name, description: config?.description };
+  return { name: config?.name, icon: config?.icon, description: config?.description };
 });
 
 export const Route = createRootRoute({
@@ -40,7 +40,7 @@ export const Route = createRootRoute({
 function Shell({ children }: { children: React.ReactNode }) {
   const fetchAppConfig = useServerFn(getAppConfig);
 
-  const { data: config } = useQuery({
+  const { data: config, isPending: configLoading } = useQuery({
     queryKey: ["appConfig"],
     queryFn: () => fetchAppConfig(),
   });
@@ -58,7 +58,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       data-banner-tone={banner?.tone}
       style={bannerVars(banner)}
     >
-      <Navbar appName={config?.name} />
+      <Navbar appName={config?.name} icon={config?.icon} loading={configLoading} />
       {children}
     </div>
   );

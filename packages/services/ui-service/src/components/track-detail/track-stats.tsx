@@ -60,8 +60,8 @@ export function TrackStats({
           tone={deadline.closed ? "destructive" : undefined}
         />
       ) : null}
-      <Stat label="Submissions" value={submissionCount ?? 0} />
-      <Stat label="Enrolments" value={enrolmentCount ?? 0} />
+      <Stat label="Submissions" value={submissionCount} />
+      <Stat label="Enrolments" value={enrolmentCount} />
       <Stat
         label="Your enrolment"
         value={

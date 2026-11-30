@@ -1,3 +1,4 @@
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -85,8 +86,9 @@ export function CompetitionPageHeader({
   const banner = useHasBanner();
   // With one competition, `/competitions` redirects back to this competition,
   // so a "Competitions" crumb above it would loop back here.
-  const { competition: sole } = useSingleEntity();
-  const onlyCompetition = sole?.id === competitionId;
+  // Left off while the catalogue loads too, so it does not show and then go.
+  const { competition: sole, isLoading: soleLoading } = useSingleEntity();
+  const onlyCompetition = soleLoading || sole?.id === competitionId;
 
   return (
     <PageHeaderBand
@@ -112,10 +114,10 @@ export function CompetitionPageHeader({
               <BreadcrumbLink
                 render={<Link to="/competitions/$id" params={{ id: competitionId }} />}
               >
-                {/* A space rather than a fallback name: the crumb holds its
-                    height while the competition loads, so the title below it
-                    does not jump once the name arrives. */}
-                {competitionName ?? " "}
+                {/* A placeholder rather than a fallback name: the crumb holds
+                    its place while the competition loads, so nothing jumps
+                    once the name arrives. */}
+                {competitionName ?? <Skeleton className="h-4 w-28" aria-label="Loading" />}
               </BreadcrumbLink>
             </BreadcrumbItem>
             {trail.map((step) => (

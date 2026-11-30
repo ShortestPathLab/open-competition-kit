@@ -13,7 +13,7 @@ export const Route = createFileRoute("/competitions/$id/tracks/")({
 function TracksPage() {
   const { id } = Route.useParams();
   const list = useTrackList(id);
-  const { competition, trackCount, openCount, enteredCount, nextDeadline } = list;
+  const { competition, isLoading, trackCount, openCount, enteredCount, nextDeadline } = list;
 
   return (
     <>
@@ -24,11 +24,9 @@ function TracksPage() {
         description="Each track has its own window, rules and leaderboard."
         meta={
           <HeaderStats>
-            <Stat label="Tracks" value={trackCount} />
+            <Stat label="Tracks" value={isLoading ? undefined : trackCount} />
             {trackCount > 0 ? <Stat label="Open now" value={openCount} /> : null}
-            {enteredCount > 0 ? (
-              <Stat label="You have entered" value={enteredCount} />
-            ) : null}
+            {enteredCount > 0 ? <Stat label="You have entered" value={enteredCount} /> : null}
             {nextDeadline ? (
               <Stat
                 label="Next deadline"

@@ -26,8 +26,10 @@ export function OverviewHeader({
   competitionId: string;
   competition: CompetitionSummary;
   leaderboardCount: number;
-  enrolmentCount: number;
-  submissionCount: number;
+  /** Absent while it loads. */
+  enrolmentCount?: number;
+  /** Absent while it loads. */
+  submissionCount?: number;
 }) {
   const isAdmin = useIsAdmin();
 
