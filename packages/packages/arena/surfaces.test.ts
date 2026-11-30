@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import type { Standings } from "./standings";
 import type { Row } from "./types";
-import { describeSeat, downloads, organiserItems } from "./surfaces";
+import { describeSeat, downloads, organiserItems, unratedNote } from "./surfaces";
 
 const by = { field: "score", order: "desc" } as const;
 
@@ -117,5 +117,21 @@ describe("describeSeat on a track with teams", () => {
     expect(describeSeat("done", rows, 4, 3, by, teams)).toBe("Forfeited");
     expect(describeSeat("done", rows, 4, 2, by, teams)).toBe("Not counted");
     expect(describeSeat("done", rows, 4, 0, by, teams)).toBe("Not counted");
+  });
+});
+
+describe("unratedNote", () => {
+  it("tells an entry whose own run failed that it is out, not waiting", () => {
+    expect(unratedNote(true, "error")).toMatchObject({ id: "arena/rejected", tone: "warning" });
+  });
+
+  it("tells an entry still running, or one that passed, that it is waiting", () => {
+    expect(unratedNote(true, "running")).toMatchObject({ id: "arena/waiting" });
+    expect(unratedNote(true, "done")).toMatchObject({ id: "arena/waiting" });
+    expect(unratedNote(true, undefined)).toMatchObject({ id: "arena/waiting" });
+  });
+
+  it("never blames a run on a track that does not ask for one", () => {
+    expect(unratedNote(false, "error")).toMatchObject({ id: "arena/waiting" });
   });
 });

@@ -161,6 +161,35 @@ const recentMatches = async (submission: string, arena: ArenaTrack) => {
   ].join("\n");
 };
 
+const UNFINISHED = new Set(["pending", "running", "queued", "prepared"]);
+
+/**
+ * What an entry with no rating is told, which depends on how its own run went.
+ *
+ * An entry whose run failed is not waiting for anything. Telling it that it
+ * joins the pool once its run has finished would be true of no future.
+ */
+export const unratedNote = (qualify: boolean, status: string | undefined): SurfaceItem => {
+  if (qualify && status !== undefined && status !== "done" && !UNFINISHED.has(status)) {
+    return {
+      kind: "note",
+      id: "arena/rejected",
+      tone: "warning",
+      title: "Not in the pool",
+      body: "This entry's own run failed, so it is not matched. The log has the reason. Submit a new entry to join.",
+    };
+  }
+  return {
+    kind: "note",
+    id: "arena/waiting",
+    tone: "info",
+    title: "Not rated yet",
+    body: qualify
+      ? "This entry joins the pool once its own run has finished, and is rated from its first finished match."
+      : "This entry is rated from its first finished match.",
+  };
+};
+
 const STATES = {
   active: "In the pool",
   retired: "Replaced by a newer entry",
@@ -210,15 +239,12 @@ const forSubmission = async (submissionId: string): Promise<SurfaceItem[]> => {
         `Submit a new entry to rejoin the pool.`,
     });
   } else if (!row) {
-    items.push({
-      kind: "note",
-      id: "arena/waiting",
-      tone: "info",
-      title: "Not rated yet",
-      body: arena.qualify
-        ? "This entry joins the pool once its own run has finished, and is rated from its first finished match."
-        : "This entry is rated from its first finished match.",
-    });
+    const own = arena.qualify
+      ? (await unsafe(jobs.list({ submission: submissionId })))
+          .toSorted((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))
+          .at(0)
+      : undefined;
+    items.push(unratedNote(arena.qualify, own?.status));
   }
 
   const table = await recentMatches(submissionId, arena);

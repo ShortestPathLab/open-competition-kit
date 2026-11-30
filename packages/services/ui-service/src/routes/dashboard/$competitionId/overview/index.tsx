@@ -3,6 +3,8 @@ import { surface } from "@open-competition-kit/sdk/surface";
 import { ArrowUpRight, Users } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { ActivityChart, ScoreDistributionChart } from "@/components/dashboard/charts";
+import { bestScores } from "@/lib/dashboard-charts";
+import { cn } from "@/lib/utils";
 import { ActivityStats, QueryFailure } from "@/components/dashboard/parts";
 import { SubmissionList } from "@/components/dashboard/submission-list";
 import { PageBody } from "@/components/page-header-band";
@@ -26,6 +28,10 @@ function AdminOverviewPage() {
 
   const rows = activity?.rows ?? [];
   const recent = rows.slice(0, RECENT);
+  // Runs have finished and none wrote a score, so this competition does not
+  // score a submission on its own: a head-to-head ladder, say. A chart of
+  // scores would only ever be an empty box asking the organiser to wait.
+  const scored = !(activity?.totals.evaluated && bestScores(rows).length === 0);
 
   return (
     <>
@@ -65,9 +71,9 @@ function AdminOverviewPage() {
         {/* Two questions the stat strip above cannot answer, because both are
             about shape rather than totals: when the work is arriving, and
             whether the scoring separates anybody. */}
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className={cn("grid gap-4", scored && "lg:grid-cols-2")}>
           <ActivityChart rows={rows} loading={isLoading} />
-          <ScoreDistributionChart rows={rows} loading={isLoading} />
+          {scored ? <ScoreDistributionChart rows={rows} loading={isLoading} /> : null}
         </div>
 
         <section className="flex flex-col gap-4">

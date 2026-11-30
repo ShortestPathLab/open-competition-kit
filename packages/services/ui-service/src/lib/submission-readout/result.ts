@@ -95,8 +95,11 @@ export function readResult(raw: JsonValue | null | undefined): ResultReadout {
     }
   }
 
-  const total = scores.find((score) => score.key.toLowerCase() === "total");
-  const headline = total ?? (scores.length === 1 ? scores[0] : undefined);
+  // `total` and `score` are the two names a runner gives the number that
+  // matters. Anything else is only the headline when it is the only number.
+  const named = (key: string) => scores.find((score) => score.key.toLowerCase() === key);
+  const headline =
+    named("total") ?? named("score") ?? (scores.length === 1 ? scores[0] : undefined);
 
   return {
     headline,
