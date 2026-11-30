@@ -63,19 +63,44 @@ export const describeSeat = (
   return mine === 0 ? "Won" : `Placed ${mine + 1} of ${sides}`;
 };
 
+const day = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+
 /**
  * Links to whatever a match kept, a replay most often.
  *
  * The host serves a stored file to anybody seated in the match it belongs to,
  * so the same link works for both sides and for nobody else.
+ *
+ * A runner that keeps files for a set time stamps each with the day it goes.
+ * That day is said beside the links, and once the files are gone, in place of
+ * them, so a competitor is not left clicking a link to nothing.
  */
 export const downloads = (kept: unknown): string => {
   if (!Array.isArray(kept)) return "";
-  return kept
-    .map((entry) => (entry as { file?: { key?: string; name?: string } } | null)?.file)
-    .filter((file): file is { key: string; name?: string } => typeof file?.key === "string")
-    .map((file) => `[${file.name ?? "file"}](/api/files/${file.key})`)
-    .join(" ");
+  type Kept = {
+    file?: { key?: string; name?: string };
+    expires?: string;
+    deleted?: string;
+  };
+  const entries = (kept as (Kept | null)[]).filter(
+    (entry): entry is Kept & { file: { key: string; name?: string } } =>
+      typeof entry?.file?.key === "string",
+  );
+
+  const live = entries.filter((entry) => !entry.deleted);
+  const links = live.map((entry) => `[${entry.file.name ?? "file"}](/api/files/${entry.file.key})`);
+
+  const soonest = live
+    .flatMap((entry) => (entry.expires ? [entry.expires] : []))
+    .toSorted()
+    .at(0);
+  if (soonest) links.push(`until ${day(soonest)}`);
+
+  const gone = entries.flatMap((entry) => (entry.deleted ? [entry.deleted] : [])).toSorted();
+  if (gone.length) links.push(`Deleted ${day(gone.at(-1)!)}`);
+
+  return links.join(" ");
 };
 
 const nameOf = async (submission: string) => {

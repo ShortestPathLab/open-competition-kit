@@ -52,6 +52,10 @@ const prune = (value: unknown): unknown => {
  * recipe that copies a dataset in needs the dataset to exist somewhere, and no
  * amount of inlining changes that.
  */
+const artifactPath = z
+  .string()
+  .regex(/^\//, "an artifact path has to be absolute, e.g. /tmp/replay");
+
 export const build = z.object({
   dockerfile: z.string().min(1),
   context: z.string().optional(),
@@ -150,7 +154,21 @@ const shape = z
      * user of its own cannot write there.
      */
     artifacts: z
-      .array(z.string().regex(/^\//, "an artifact path has to be absolute, e.g. /tmp/replay"))
+      .union([
+        z.array(artifactPath),
+        z.object({
+          paths: z.array(artifactPath),
+          /**
+           * Days to keep each file before its bytes are deleted. Absent means
+           * for good. The record that the file existed stays either way.
+           */
+          keepDays: z.number().positive().optional(),
+        }),
+      ])
+      // One shape inside the package, whichever the organiser wrote. The long
+      // form is also accepted on the way back in, which it has to be: core
+      // parses this block again each time it reads it.
+      .transform((value) => (Array.isArray(value) ? { paths: value } : value))
       .optional(),
     /** Wall-clock limit for one phase, not for the whole evaluation. */
     timeoutMs: z.number().positive().optional(),
@@ -239,7 +257,7 @@ export const config = {
         label: "Files to keep",
         kind: "object",
         description:
-          "Absolute paths to take out of each evaluation run and keep with the job, such as a replay. A path that does not exist afterwards is skipped.",
+          "Absolute paths to take out of each evaluation run and keep with the job, such as a replay. A path that does not exist afterwards is skipped. Write `{ paths, keepDays }` to have the files deleted after that many days.",
       },
       {
         id: "timeoutMs",

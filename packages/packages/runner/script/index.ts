@@ -1,4 +1,5 @@
 import sdk, {
+  context,
   files as store,
   jobs,
   JobStatus,
@@ -22,6 +23,7 @@ import {
   type Reply,
   type Request,
 } from "./protocol";
+import { createSweepClock, expire, expiryOf, type Artifact } from "./retention";
 import { nextAttempt, RETRIES, RETRY_LIMIT, RetryRequested } from "./retry";
 import { ONE_UNNAMED_CASE, row, seatRows, sumOf, sumPerSeat, type Scalar } from "./row";
 
@@ -196,7 +198,7 @@ const invoke = async (
 
   // Artifacts are asked for only when there are entrants, which is to say on
   // `evaluate`. The other two phases run nothing that could have made one.
-  const wanted = entrants ? (runner.artifacts ?? []) : [];
+  const wanted = entrants ? (runner.artifacts?.paths ?? []) : [];
 
   const result = await unsafe(
     machine.run({
@@ -270,8 +272,6 @@ const record = async (job: string, lines: readonly string[]) => {
  */
 const competitionOf = async (job: string) => (await unsafe(jobs.competitionOf(job))).id;
 
-type Artifact = { case: number; path: string; file: FileRef };
-
 /**
  * Store what a case left behind, as files belonging to the job.
  *
@@ -282,7 +282,9 @@ const keep = async (
   job: string,
   index: number,
   kept: Readonly<Record<string, Uint8Array>>,
+  keepDays: number | undefined,
 ): Promise<Artifact[]> => {
+  const expires = expiryOf(Date.now(), keepDays);
   const stored: Artifact[] = [];
   for (const [path, body] of Object.entries(kept)) {
     const name = path.split("/").pop() || "artifact";
@@ -294,7 +296,7 @@ const keep = async (
         name: `case-${index + 1}-${name}`,
       }),
     );
-    stored.push({ case: index, path, file });
+    stored.push({ case: index, path, file, ...(expires ? { expires } : {}) });
   }
   return stored;
 };
@@ -355,7 +357,7 @@ const evaluate = async (job: string, runner: ScriptRunner) => {
       );
       const shaped = shape(outcome.value, `evaluate() on ${label}`);
       results.push(shaped);
-      artifacts.push(...(await keep(job, index, outcome.kept)));
+      artifacts.push(...(await keep(job, index, outcome.kept, runner.artifacts?.keepDays)));
       // Written as each case finishes rather than at the end, so a competitor
       // watching a long evaluation sees it move. It is also the only progress
       // there is: a run reports nothing until it exits, and this is the
@@ -401,6 +403,38 @@ const evaluate = async (job: string, runner: ScriptRunner) => {
   return shape(reduced.value, "reduce()");
 };
 
+const OUTPUTS = "open-competition-kit/namespace/job/output" as const;
+
+const sweepDue = createSweepClock();
+
+/**
+ * Delete every kept file that is past its date, on the whole deployment.
+ *
+ * Not per competition: a file carries its own date from when it was kept, so
+ * there is nothing about a competition to look up. One file failing to delete
+ * is left for the next sweep, since its record is only marked once it has gone.
+ */
+const sweepExpired = async (now: number) => {
+  const kept = await unsafe(
+    context.list({ namespace: OUTPUTS, reference: reference.std.artifacts }),
+  );
+  let removed = 0;
+  for (const output of kept) {
+    const { due, next } = expire(output.value, now);
+    if (!due.length) continue;
+    try {
+      for (const key of due) await unsafe(store.delete(key));
+      await unsafe(
+        outputs.set({ reference: reference.std.artifacts, owner: output.owner, value: next }),
+      );
+      removed += due.length;
+    } catch (error) {
+      console.error(`[runner-script] could not delete expired files of job ${output.owner}`, error);
+    }
+  }
+  if (removed) console.log(`[runner-script] deleted ${removed} kept file(s) past their date`);
+};
+
 export default {
   name: "@open-competition-kit/runner-script",
   description:
@@ -426,6 +460,16 @@ export default {
       console.log(`[runner-script] ${competition}: preparing the evaluation image`);
       const { image: tag, built } = await unsafe(machine.build(runner.build));
       console.log(`[runner-script] ${competition}: ${tag} ${built ? "built" : "already present"}`);
+    },
+    /**
+     * The scheduler's tick is the one thing here that runs without a job to
+     * prompt it, which makes it the place to tidy up. Asked for every
+     * competition every few seconds, and does its work once an hour.
+     */
+    schedule: async ({ competition }, next) => {
+      await next?.({ competition });
+      const now = Date.now();
+      if (sweepDue(now)) await sweepExpired(now);
     },
     run: async ({ job }, next) => {
       const competition = await competitionOf(job);

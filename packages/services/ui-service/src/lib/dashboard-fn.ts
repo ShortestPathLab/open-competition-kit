@@ -190,7 +190,15 @@ export type AdminJobSeat = {
 };
 
 /** A file a run kept, such as a replay. */
-export type AdminJobArtifact = { name: string; key: string; case: number };
+export type AdminJobArtifact = {
+  name: string;
+  key: string;
+  case: number;
+  /** When the runner will delete the bytes, if it keeps files for a set time. */
+  expires?: string;
+  /** When it did. The file is listed still, so the page can say it went. */
+  deleted?: string;
+};
 
 export type AdminJobDetail = {
   job: SubmissionJob;
@@ -210,9 +218,20 @@ const readArtifacts = (value: JsonValue | undefined): AdminJobArtifact[] => {
   if (!Array.isArray(value)) return [];
   const found: AdminJobArtifact[] = [];
   for (const entry of value) {
-    const item = entry as { case?: number; file?: { key?: string; name?: string } } | null;
+    const item = entry as {
+      case?: number;
+      file?: { key?: string; name?: string };
+      expires?: string;
+      deleted?: string;
+    } | null;
     if (!item?.file?.key) continue;
-    found.push({ key: item.file.key, name: item.file.name ?? "file", case: item.case ?? 0 });
+    found.push({
+      key: item.file.key,
+      name: item.file.name ?? "file",
+      case: item.case ?? 0,
+      ...(typeof item.expires === "string" ? { expires: item.expires } : {}),
+      ...(typeof item.deleted === "string" ? { deleted: item.deleted } : {}),
+    });
   }
   return found;
 };

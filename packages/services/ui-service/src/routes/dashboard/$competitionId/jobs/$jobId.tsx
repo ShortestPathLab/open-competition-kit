@@ -212,14 +212,28 @@ function ArtifactsPanel({ artifacts }: { artifacts: AdminJobDetail["artifacts"] 
       </PanelHeader>
       <PanelBody className="space-y-2">
         {artifacts.map((artifact) => (
-          <a
-            key={artifact.key}
-            href={`/api/files/${artifact.key}`}
-            className="flex items-center gap-2 text-sm underline underline-offset-4"
-          >
-            <Download className="size-4" />
-            {artifact.name}
-          </a>
+          <div key={artifact.key} className="flex items-center justify-between gap-4 text-sm">
+            {artifact.deleted ? (
+              <span className="text-muted-foreground">{artifact.name}</span>
+            ) : (
+              <a
+                href={`/api/files/${artifact.key}`}
+                className="flex items-center gap-2 underline underline-offset-4"
+              >
+                <Download className="size-4" />
+                {artifact.name}
+              </a>
+            )}
+            {artifact.deleted ? (
+              <span className="text-muted-foreground">
+                Deleted {formatWhen(artifact.deleted)} UTC
+              </span>
+            ) : artifact.expires ? (
+              <span className="text-muted-foreground">
+                Kept until {formatWhen(artifact.expires)} UTC
+              </span>
+            ) : null}
+          </div>
         ))}
       </PanelBody>
     </Panel>

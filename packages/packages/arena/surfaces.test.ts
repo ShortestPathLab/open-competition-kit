@@ -135,3 +135,22 @@ describe("unratedNote", () => {
     expect(unratedNote(false, "error")).toMatchObject({ id: "arena/waiting" });
   });
 });
+
+describe("downloads with a retention date", () => {
+  const file = (name: string) => ({ key: `job/j/${name}`, name });
+
+  it("says how long the files are kept for", () => {
+    const kept = [
+      { file: file("a"), expires: "2026-12-08T03:00:00.000Z" },
+      { file: file("b"), expires: "2026-12-09T03:00:00.000Z" },
+    ];
+    expect(downloads(kept)).toBe("[a](/api/files/job/j/a) [b](/api/files/job/j/b) until 8 Dec");
+  });
+
+  it("says when they went, in place of links to nothing", () => {
+    const kept = [
+      { file: file("a"), expires: "2026-12-08T03:00:00.000Z", deleted: "2026-12-08T04:00:00.000Z" },
+    ];
+    expect(downloads(kept)).toBe("Deleted 8 Dec");
+  });
+});
