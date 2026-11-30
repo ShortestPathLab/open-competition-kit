@@ -1,7 +1,7 @@
 import { assert, isNotNil, isNumber, memoize, once } from "es-toolkit";
 import { Octokit } from "octokit";
 import { config, kit, secrets, unsafe } from "@open-competition-kit/sdk";
-import { isUntouched, pushStarter, readStarter, starterPath, type Requester } from "./starter";
+import { hasFiles, isUntouched, pushStarter, starterPath } from "./starter";
 import { DEFAULT_MAX_SUBMISSION_ARCHIVE_BYTES, GITHUB_WEB } from "./constants";
 
 export const octokit = once(async () => {
@@ -114,12 +114,21 @@ async function seedFromStarter(owner: string, repo: string) {
   if (!isUntouched(commits)) return;
 
   const folder = starterPath(github.starter, process.env.CONFIG);
-  const files = await readStarter(folder).catch(() => {
+  const filled = await hasFiles(folder).catch(() => {
     throw new Error(`The GitHub starter folder ${folder} could not be read.`);
   });
-  if (!files.length) throw new Error(`The GitHub starter folder ${folder} is empty.`);
+  if (!filled) throw new Error(`The GitHub starter folder ${folder} is empty.`);
 
-  await pushStarter(client as unknown as Requester, { owner, repo, branch }, files);
+  // The commit is by whoever the token belongs to, at the address GitHub gives
+  // every account for exactly this, so it links to them and shows no real one.
+  const { data: me } = await client.request("GET /user");
+  await pushStarter({
+    folder,
+    url: `${GITHUB_WEB}/${owner}/${repo}.git`,
+    branch,
+    token: await unsafe(kit.secrets.global.require("GITHUB_PAT")),
+    author: { name: me.login, email: `${me.id}+${me.login}@users.noreply.github.com` },
+  });
 }
 
 export async function ensureParticipantRepository(id: string) {

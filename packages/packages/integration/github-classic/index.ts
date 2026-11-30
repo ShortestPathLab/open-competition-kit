@@ -14,14 +14,24 @@ export default {
   version: "0.0.6",
   config,
   enrolments: {
+    /**
+     * Make the competitor's repository, then enrol them.
+     *
+     * In that order, so an enrolment only exists once its repository does. A
+     * repository that could not be made or filled fails the enrolment, and
+     * trying again picks up where it stopped. The other way round, a failure
+     * left somebody enrolled with a repository they could not reach and no
+     * way to ask for it again.
+     */
     enrol: async (args, next) => {
-      const enrolmentId = await next?.(args);
-      if (!enrolmentId) {
-        throw new Error("GitHub integration requires an enrolment hook.");
-      }
+      if (!next) throw new Error("GitHub integration requires an enrolment hook.");
 
       await ensureParticipantRepository(args.user);
 
+      const enrolmentId = await next(args);
+      if (!enrolmentId) {
+        throw new Error("GitHub integration requires an enrolment hook.");
+      }
       return enrolmentId;
     },
   },

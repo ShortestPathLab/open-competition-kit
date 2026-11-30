@@ -1,5 +1,10 @@
 FROM oven/bun:latest
 
+# The GitHub integration pushes each competitor's starter files with git.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends git ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /
 
 COPY . .

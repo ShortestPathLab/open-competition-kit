@@ -5,12 +5,16 @@
  * for somebody, the folder's contents become its one and only commit, so the
  * competitor clones something they can run and not an empty README.
  *
- * Pushed through GitHub's API and not with git, because the service this runs
- * in has no git to call, and a token on a command line is a token in a process
- * list.
+ * Pushed with git, in one push. It used to go through GitHub's API a file at a
+ * time, and GitHub's secondary rate limit stops that after a few hundred
+ * files, which left a real starter's repository empty. The service therefore
+ * needs `git` on its path.
  */
-import { readdir, readFile, stat } from "node:fs/promises";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { execFile } from "node:child_process";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { promisify } from "node:util";
 import { z } from "zod";
 import type { ConfigExtensions } from "@open-competition-kit/sdk";
 
@@ -39,50 +43,13 @@ export const config = {
   },
 } satisfies ConfigExtensions;
 
-export type StarterFile = {
-  /** Relative to the repository root, with forward slashes. */
-  path: string;
-  /** The file's bytes, base64 encoded, which is how the API takes a blob. */
-  content: string;
-  /** Git's mode for a file: executable or not. */
-  mode: "100644" | "100755";
-};
-
 /** Where `starter` points, given where the config file is. */
 export const starterPath = (starter: string, configFile: string | undefined) =>
   resolve(configFile ? dirname(configFile) : ".", starter);
 
-/**
- * Every file under a folder, as blobs to push.
- *
- * `.git` is left out at any depth: a starter kept as a checkout would otherwise
- * push its own history into every competitor's repository as loose files.
- * Symbolic links are left out too, since one can point anywhere on the machine
- * this runs on.
- */
-export const readStarter = async (root: string): Promise<StarterFile[]> => {
-  const files: StarterFile[] = [];
-
-  const walk = async (directory: string) => {
-    const entries = await readdir(directory, { withFileTypes: true });
-    for (const entry of entries.toSorted((a, b) => (a.name < b.name ? -1 : 1))) {
-      const full = join(directory, entry.name);
-      if (entry.isDirectory()) {
-        if (entry.name !== ".git") await walk(full);
-      } else if (entry.isFile()) {
-        const executable = ((await stat(full)).mode & 0o111) !== 0;
-        files.push({
-          path: relative(root, full).split(sep).join("/"),
-          content: (await readFile(full)).toString("base64"),
-          mode: executable ? "100755" : "100644",
-        });
-      }
-    }
-  };
-
-  await walk(root);
-  return files;
-};
+/** Whether the folder has anything in it to push. */
+export const hasFiles = async (folder: string) =>
+  (await readdir(folder)).some((name) => name !== ".git");
 
 type Commit = { commit?: { message?: string }; parents?: readonly unknown[] };
 
@@ -96,58 +63,84 @@ export const isUntouched = (commits: readonly Commit[]) =>
   (commits[0]!.parents?.length ?? 0) === 0 &&
   commits[0]!.commit?.message === "Initial commit";
 
-/** The part of the GitHub client this needs, so a test can stand in for it. */
-export type Requester = {
-  request: (route: string, parameters: Record<string, unknown>) => Promise<{ data: any }>;
-};
+const run = promisify(execFile);
 
-/** How many blobs are uploaded at once. Enough to be quick, few enough to stay polite. */
-const UPLOADS = 8;
+/** Who the starter commit is by. */
+export type Author = { name: string; email: string };
 
 /**
- * Make `files` the repository's only commit on `branch`.
+ * Make the folder's contents the repository's only commit on `branch`.
  *
  * A commit with no parent, and the branch moved onto it by force, so the
  * README GitHub made the repository with is gone and not merely deleted in a
  * second commit.
+ *
+ * The commit is built in a temporary git directory with the folder as its work
+ * tree, so nothing is copied and nothing is written into the folder. A `.git`
+ * of the folder's own is not pushed, and the folder's `.gitignore` applies: a
+ * virtual environment somebody left in the starter stays out of every
+ * competitor's repository.
+ *
+ * The token reaches git through its environment and never its arguments, so it
+ * does not show in a process list.
  */
-export const pushStarter = async (
-  client: Requester,
-  { owner, repo, branch }: { owner: string; repo: string; branch: string },
-  files: readonly StarterFile[],
-) => {
-  const tree: { path: string; mode: string; type: "blob"; sha: string }[] = [];
-  for (let start = 0; start < files.length; start += UPLOADS) {
-    const batch = files.slice(start, start + UPLOADS);
-    const blobs = await Promise.all(
-      batch.map((file) =>
-        client.request("POST /repos/{owner}/{repo}/git/blobs", {
-          owner,
-          repo,
-          content: file.content,
-          encoding: "base64",
-        }),
-      ),
-    );
-    batch.forEach((file, index) =>
-      tree.push({ path: file.path, mode: file.mode, type: "blob", sha: blobs[index]!.data.sha }),
-    );
+export const pushStarter = async ({
+  folder,
+  url,
+  branch,
+  token,
+  author,
+}: {
+  folder: string;
+  /** Where to push: an `https://` remote, or a path for a test. */
+  url: string;
+  branch: string;
+  /** Sent as the password for `url`. Left out for a remote that needs none. */
+  token?: string;
+  author: Author;
+}) => {
+  const gitDir = await mkdtemp(join(tmpdir(), "ock-starter-"));
+  const env: Record<string, string> = {
+    PATH: process.env.PATH ?? "",
+    GIT_DIR: gitDir,
+    GIT_WORK_TREE: folder,
+    GIT_AUTHOR_NAME: author.name,
+    GIT_AUTHOR_EMAIL: author.email,
+    GIT_COMMITTER_NAME: author.name,
+    GIT_COMMITTER_EMAIL: author.email,
+    // Whatever git is configured with on this machine is none of this push's
+    // business, and a prompt would wait for somebody who is not there.
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_TERMINAL_PROMPT: "0",
+  };
+  if (token) {
+    const basic = Buffer.from(`x-access-token:${token}`).toString("base64");
+    env.GIT_CONFIG_COUNT = "1";
+    env.GIT_CONFIG_KEY_0 = "http.extraheader";
+    env.GIT_CONFIG_VALUE_0 = `Authorization: Basic ${basic}`;
   }
 
-  const made = await client.request("POST /repos/{owner}/{repo}/git/trees", { owner, repo, tree });
-  const commit = await client.request("POST /repos/{owner}/{repo}/git/commits", {
-    owner,
-    repo,
-    message: "Starter files",
-    tree: made.data.sha,
-    parents: [],
-  });
-  await client.request("PATCH /repos/{owner}/{repo}/git/refs/{ref}", {
-    owner,
-    repo,
-    ref: `heads/${branch}`,
-    sha: commit.data.sha,
-    force: true,
-  });
-  return commit.data.sha as string;
+  const git = async (...args: string[]) => {
+    try {
+      return (await run("git", args, { cwd: folder, env, maxBuffer: 16 * 1024 * 1024 })).stdout;
+    } catch (error) {
+      const failure = error as { code?: unknown; stderr?: string };
+      if (failure.code === "ENOENT") {
+        throw new Error("git is not installed, and the GitHub starter is pushed with it.");
+      }
+      const said = (failure.stderr ?? String(error)).trim().split("\n").slice(-3).join(" ");
+      throw new Error(`git ${args[0]} failed while pushing the starter: ${said}`);
+    }
+  };
+
+  try {
+    await git("init", "--quiet", `--initial-branch=${branch}`);
+    await git("add", "--all", ".");
+    await git("commit", "--quiet", "--message", "Starter files");
+    await git("push", "--quiet", "--force", url, `HEAD:refs/heads/${branch}`);
+    return (await git("rev-parse", "HEAD")).trim();
+  } finally {
+    await rm(gitDir, { recursive: true, force: true });
+  }
 };

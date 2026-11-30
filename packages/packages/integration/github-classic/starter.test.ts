@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { chmod, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { chmod, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isUntouched, pushStarter, readStarter, starterPath, type Requester } from "./starter";
+import { hasFiles, isUntouched, pushStarter, starterPath } from "./starter";
 
 describe("starterPath", () => {
   it("reads a relative folder against the config file's directory", () => {
@@ -13,45 +14,6 @@ describe("starterPath", () => {
 
   it("leaves an absolute folder alone", () => {
     expect(starterPath("/srv/starter", "/competition/config.yaml")).toBe("/srv/starter");
-  });
-});
-
-describe("readStarter", () => {
-  let root: string;
-
-  beforeAll(async () => {
-    root = await mkdtemp(join(tmpdir(), "starter-"));
-    await mkdir(join(root, "src", "deep"), { recursive: true });
-    await mkdir(join(root, ".git"), { recursive: true });
-    await mkdir(join(root, "src", ".git"), { recursive: true });
-    await writeFile(join(root, "README.md"), "hello\n");
-    await writeFile(join(root, "src", "deep", "bot.py"), "pass\n");
-    await writeFile(join(root, "run.sh"), "#!/bin/sh\n");
-    await chmod(join(root, "run.sh"), 0o755);
-    await writeFile(join(root, ".git", "HEAD"), "ref: refs/heads/main\n");
-    await writeFile(join(root, "src", ".git", "config"), "");
-    await writeFile(join(root, ".gitignore"), "__pycache__/\n");
-    await symlink("/etc/hostname", join(root, "link"));
-  });
-
-  afterAll(() => rm(root, { recursive: true, force: true }));
-
-  it("lists every file by its path from the root, and nothing under .git", async () => {
-    const files = await readStarter(root);
-    expect(files.map((file) => file.path)).toEqual([
-      ".gitignore",
-      "README.md",
-      "run.sh",
-      "src/deep/bot.py",
-    ]);
-  });
-
-  it("carries the bytes and whether a file is executable", async () => {
-    const files = await readStarter(root);
-    const named = (path: string) => files.find((file) => file.path === path)!;
-    expect(Buffer.from(named("README.md").content, "base64").toString()).toBe("hello\n");
-    expect(named("README.md").mode).toBe("100644");
-    expect(named("run.sh").mode).toBe("100755");
   });
 });
 
@@ -70,30 +32,97 @@ describe("isUntouched", () => {
 });
 
 describe("pushStarter", () => {
-  it("uploads each file, then makes one parentless commit and forces the branch onto it", async () => {
-    const calls: { route: string; parameters: Record<string, unknown> }[] = [];
-    const client: Requester = {
-      request: async (route, parameters) => {
-        calls.push({ route, parameters });
-        return { data: { sha: `sha-${calls.length}` } };
-      },
-    };
-    const files = [
-      { path: "a.py", content: "YQ==", mode: "100644" as const },
-      { path: "run.sh", content: "Yg==", mode: "100755" as const },
-    ];
+  let root: string;
+  let remote: string;
+  const git = (cwd: string, ...args: string[]) =>
+    execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 
-    const sha = await pushStarter(client, { owner: "org", repo: "r", branch: "main" }, files);
+  beforeAll(async () => {
+    root = await mkdtemp(join(tmpdir(), "starter-"));
+    await mkdir(join(root, "src", "deep"), { recursive: true });
+    await mkdir(join(root, ".git"), { recursive: true });
+    await mkdir(join(root, "__pycache__"), { recursive: true });
+    await writeFile(join(root, "README.md"), "hello\n");
+    await writeFile(join(root, "src", "deep", "bot.py"), "pass\n");
+    await writeFile(join(root, "run.sh"), "#!/bin/sh\n");
+    await chmod(join(root, "run.sh"), 0o755);
+    await writeFile(join(root, ".git", "HEAD"), "ref: refs/heads/main\n");
+    await writeFile(join(root, ".gitignore"), "__pycache__/\n");
+    await writeFile(join(root, "__pycache__", "bot.pyc"), "");
 
+    // A repository as GitHub makes one: a single commit holding a README.
+    remote = await mkdtemp(join(tmpdir(), "starter-remote-"));
+    const seed = await mkdtemp(join(tmpdir(), "starter-seed-"));
+    git(remote, "init", "--quiet", "--bare", "--initial-branch=main");
+    git(seed, "init", "--quiet", "--initial-branch=main");
+    await writeFile(join(seed, "README.md"), "# made by GitHub\n");
+    git(seed, "add", ".");
+    git(
+      seed,
+      "-c",
+      "user.name=g",
+      "-c",
+      "user.email=g@example.com",
+      "commit",
+      "-qm",
+      "Initial commit",
+    );
+    git(seed, "push", "--quiet", remote, "main");
+    await rm(seed, { recursive: true, force: true });
+  });
+
+  afterAll(async () => {
+    await rm(root, { recursive: true, force: true });
+    await rm(remote, { recursive: true, force: true });
+  });
+
+  it("makes the folder the branch's only commit, by the author it was given", async () => {
+    const sha = await pushStarter({
+      folder: root,
+      url: remote,
+      branch: "main",
+      author: { name: "organiser", email: "1+organiser@users.noreply.github.com" },
+    });
+
+    expect(git(remote, "rev-parse", "main")).toBe(sha);
+    expect(git(remote, "log", "--format=%s|%an|%ae|%P", "main")).toBe(
+      "Starter files|organiser|1+organiser@users.noreply.github.com|",
+    );
+  });
+
+  it("pushes every file with its mode, and neither .git nor what .gitignore names", async () => {
     expect(
-      calls.map((call) => call.route.split(" ")[0] + " " + call.route.split("/").at(-1)),
-    ).toEqual(["POST blobs", "POST blobs", "POST trees", "POST commits", "PATCH {ref}"]);
-    expect(calls[2]!.parameters.tree).toEqual([
-      { path: "a.py", mode: "100644", type: "blob", sha: "sha-1" },
-      { path: "run.sh", mode: "100755", type: "blob", sha: "sha-2" },
-    ]);
-    expect(calls[3]!.parameters).toMatchObject({ parents: [], tree: "sha-3" });
-    expect(calls[4]!.parameters).toMatchObject({ ref: "heads/main", sha: "sha-4", force: true });
-    expect(sha).toBe("sha-4");
+      git(remote, "ls-tree", "-r", "--format=%(objectmode) %(path)", "main").split("\n"),
+    ).toEqual(["100644 .gitignore", "100644 README.md", "100755 run.sh", "100644 src/deep/bot.py"]);
+    expect(git(remote, "show", "main:README.md")).toBe("hello");
+  });
+
+  it("writes nothing into the folder", async () => {
+    expect((await readdir(root)).toSorted()).toEqual(
+      [".git", ".gitignore", "README.md", "__pycache__", "run.sh", "src"].toSorted(),
+    );
+    expect(await readdir(join(root, ".git"))).toEqual(["HEAD"]);
+  });
+
+  it("says so when the push fails", async () => {
+    await expect(
+      pushStarter({
+        folder: root,
+        url: join(remote, "missing"),
+        branch: "main",
+        author: { name: "organiser", email: "o@example.com" },
+      }),
+    ).rejects.toThrow(/git push failed while pushing the starter/);
+  });
+});
+
+describe("hasFiles", () => {
+  it("is false for a folder holding only a .git", async () => {
+    const folder = await mkdtemp(join(tmpdir(), "starter-empty-"));
+    await mkdir(join(folder, ".git"));
+    expect(await hasFiles(folder)).toBe(false);
+    await writeFile(join(folder, "a.py"), "");
+    expect(await hasFiles(folder)).toBe(true);
+    await rm(folder, { recursive: true, force: true });
   });
 });
