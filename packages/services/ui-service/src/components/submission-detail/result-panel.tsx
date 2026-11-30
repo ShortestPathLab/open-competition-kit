@@ -2,6 +2,7 @@ import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/components/panel";
 import { ValueTree } from "@/components/value-tree";
 import type { SubmissionJob } from "@/lib/submission-fn";
 import {
+  describeJobStatus,
   formatResultValue,
   formatScore,
   type ResultReadout,
@@ -21,6 +22,10 @@ export function ResultPanel({
   runNumber?: number;
 }) {
   const ceiling = scoreCeiling(readout);
+  // A run with no result yet is not a run that failed to produce one. Until it
+  // settles, the empty panel says it is waiting and does not point at the logs
+  // for a reason.
+  const running = job ? !describeJobStatus(job.status).isSettled : false;
 
   return (
     <Panel>
@@ -32,14 +37,16 @@ export function ResultPanel({
           {/* No job only happens with no runs at all; otherwise the latest
               run is selected. */}
           <p className="text-sm font-medium">
-            {job ? "This run produced no result" : "Not run yet"}
+            {!job ? "Not run yet" : running ? "Still running" : "This run produced no result"}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
             {!job
               ? "The result appears here once a run finishes."
-              : job.logs.length
-                ? "It stopped before the suite wrote an output. The logs below have the reason."
-                : "The run wrote no output and no logs."}
+              : running
+                ? "The result appears here once this run finishes."
+                : job.logs.length
+                  ? "It stopped before the suite wrote an output. The logs below have the reason."
+                  : "The run wrote no output and no logs."}
           </p>
         </PanelBody>
       ) : (

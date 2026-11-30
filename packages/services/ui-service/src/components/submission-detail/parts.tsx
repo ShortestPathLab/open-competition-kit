@@ -109,11 +109,11 @@ export function RunCard({
   const { tone } = describeJobStatus(job.status);
 
   const outcome = readout.headline
-    ? `${readout.headline.label.toLowerCase()} ${formatScore(readout.headline.value)}`
+    ? `${readout.headline.label} ${formatScore(readout.headline.value)}`
     : tone === "destructive"
-      ? "no result written"
+      ? "No result written"
       : tone === "pending"
-        ? "waiting on the runner"
+        ? "Waiting on the runner"
         : `${job.outputs.length} output${job.outputs.length === 1 ? "" : "s"}`;
 
   return (

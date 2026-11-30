@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@tanstack/react-router";
 import { Loader2, Plus, RotateCcw } from "lucide-react";
 import type { SubmissionDetail, SubmissionJob } from "@/lib/submission-fn";
-import { describeJobStatus, formatResultValue, type ResultReadout } from "@/lib/submission-readout";
+import { formatResultValue, type ResultReadout } from "@/lib/submission-readout";
 import { CopyId, ResultStat } from "./parts";
 
 const findMeta = (readout: ResultReadout, keys: string[]) =>
@@ -38,12 +38,7 @@ export function SubmissionHeader({
     <MePageHeader
       trail={trail}
       crumb={`Submission ${detail.number}`}
-      title={
-        <span className="flex flex-wrap items-center gap-3">
-          {detail.trackName}
-          {jobs.length > 0 ? <JobStatusBadge status={jobs.at(-1)?.status} /> : null}
-        </span>
-      }
+      title={detail.trackName}
       description={
         <>
           <span className="block text-foreground">{detail.competitionName}</span>
@@ -92,9 +87,10 @@ export function SubmissionHeader({
           <Stat
             label="Last run"
             value={
-              <span className="font-sans text-base">
-                {describeJobStatus(jobs.at(-1)?.status).label}
-              </span>
+              <JobStatusBadge
+                status={jobs.at(-1)?.status}
+                className="gap-2 text-base font-semibold [&_svg]:size-4"
+              />
             }
           />
           {runtime ? <Stat label={runtime.label} value={formatResultValue(runtime.value)} /> : null}
