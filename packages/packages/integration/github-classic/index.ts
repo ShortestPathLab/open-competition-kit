@@ -5,12 +5,14 @@ import { listLatestRefsForUser, pinBody } from "./refs";
 import { ensureSource } from "./source";
 import repositoryCard from "./repository-card";
 import { content } from "./surfaces";
+import { config } from "./starter";
 
 export default {
   name: "@open-competition-kit/integration-github-classic",
   description:
     "Integrates Open Competition Kit with GitHub repositories for enrolment, branch selection, and source archive preparation.",
   version: "0.0.6",
+  config,
   enrolments: {
     enrol: async (args, next) => {
       const enrolmentId = await next?.(args);

@@ -1,6 +1,7 @@
 import { assert, isNotNil, isNumber, memoize, once } from "es-toolkit";
 import { Octokit } from "octokit";
-import { kit, secrets, unsafe } from "@open-competition-kit/sdk";
+import { config, kit, secrets, unsafe } from "@open-competition-kit/sdk";
+import { isUntouched, pushStarter, readStarter, starterPath, type Requester } from "./starter";
 import { DEFAULT_MAX_SUBMISSION_ARCHIVE_BYTES, GITHUB_WEB } from "./constants";
 
 export const octokit = once(async () => {
@@ -89,6 +90,38 @@ export async function hasPushAccess(owner: string, repo: string, login: string) 
   }
 }
 
+/**
+ * Fill a repository from the starter folder, if there is one and the
+ * repository is still as GitHub made it.
+ *
+ * Checked against the repository and not remembered, so an enrolment that died
+ * halfway through an upload is put right by the next one, and a repository a
+ * competitor has already pushed to is never overwritten.
+ */
+async function seedFromStarter(owner: string, repo: string) {
+  const { github } = (await unsafe(config.get())) as { github?: { starter?: string } };
+  if (!github?.starter) return;
+
+  const client = await octokit();
+  const { data: found } = await client.request("GET /repos/{owner}/{repo}", { owner, repo });
+  const branch = found.default_branch;
+  const { data: commits } = await client.request("GET /repos/{owner}/{repo}/commits", {
+    owner,
+    repo,
+    sha: branch,
+    per_page: 2,
+  });
+  if (!isUntouched(commits)) return;
+
+  const folder = starterPath(github.starter, process.env.CONFIG);
+  const files = await readStarter(folder).catch(() => {
+    throw new Error(`The GitHub starter folder ${folder} could not be read.`);
+  });
+  if (!files.length) throw new Error(`The GitHub starter folder ${folder} is empty.`);
+
+  await pushStarter(client as unknown as Requester, { owner, repo, branch }, files);
+}
+
 export async function ensureParticipantRepository(id: string) {
   const u = await username(id);
   const owner = await githubOrg();
@@ -107,6 +140,10 @@ export async function ensureParticipantRepository(id: string) {
       auto_init: true,
     });
   }
+
+  // Before the competitor is let in, so the first thing they clone is the
+  // starter and not the README it replaces.
+  await seedFromStarter(owner, repo);
 
   await client.request("PUT /repos/{owner}/{repo}/collaborators/{username}", {
     owner,
