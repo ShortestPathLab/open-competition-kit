@@ -1,5 +1,6 @@
 import type { GateReport, Refusal } from "@open-competition-kit/sdk";
 import { attemptsGate, attemptsReport } from "./gates/attempts";
+import { queuedFor, queueGate, queueReport } from "./gates/queue";
 import { rateGate, rateReport } from "./gates/rate";
 import { gatesOf, historyFor, needsHistory } from "./gates/shared";
 import { windowGate, windowReport } from "./gates/window";
@@ -8,6 +9,7 @@ export * from "./gates/shared";
 export * from "./gates/window";
 export * from "./gates/attempts";
 export * from "./gates/rate";
+export * from "./gates/queue";
 
 /**
  * Every refusal this package has for one competitor on one track.
@@ -25,7 +27,15 @@ export async function standardRefusals(
   const def = await gatesOf(track);
   const mine = needsHistory(def) ? await historyFor(user, track) : [];
 
-  return [...windowGate(def, now), ...attemptsGate(def, mine), ...rateGate(def, mine, now)];
+  // Asked only where the rule is set, since it costs a read per submission.
+  const waiting = def.maxQueued ? await queuedFor(mine) : 0;
+
+  return [
+    ...windowGate(def, now),
+    ...attemptsGate(def, mine),
+    ...rateGate(def, mine, now),
+    ...queueGate(def, waiting),
+  ];
 }
 
 /**
@@ -47,9 +57,12 @@ export async function standardReports(
   const known = !!user && needsHistory(def);
   const mine = known ? await historyFor(user, track) : [];
 
+  const waiting = known && def.maxQueued ? await queuedFor(mine) : 0;
+
   return [
     ...windowReport(def, now),
     ...attemptsReport(def, mine, known),
     ...rateReport(def, mine, now, known),
+    ...queueReport(def, waiting, known),
   ];
 }

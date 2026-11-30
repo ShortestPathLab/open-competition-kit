@@ -47,6 +47,12 @@ export const gatedTrack = z
     closesAt: timestamp.optional(),
     maxSubmissions: z.int().positive().optional(),
     rateLimit: rateLimit.optional(),
+    /**
+     * How many of one competitor's submissions may be waiting on their own
+     * evaluation at once. 1 makes a competitor wait for a result before trying
+     * again, which is what stops a queue filling with one person's guesses.
+     */
+    maxQueued: z.int().positive().optional(),
   })
   // A window that closes before it opens never opens at all. That is a typo
   // every time, and it is worth failing at boot rather than at the deadline,
@@ -84,6 +90,13 @@ export const config = {
         kind: "number",
         description:
           "How many submissions one competitor may make to this track in all. Counts submissions rather than evaluations, so an organiser re-running a job does not spend somebody's attempt. Leave empty for no ceiling.",
+      },
+      {
+        id: "maxQueued",
+        label: "At a time",
+        kind: "number",
+        description:
+          "How many of one competitor's submissions may be waiting on their evaluation at once. Set to 1 and a competitor has to see a result before submitting again. Leave empty for no limit.",
       },
       {
         id: "rateLimit",

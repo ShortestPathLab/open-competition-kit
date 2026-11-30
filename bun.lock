@@ -95,6 +95,20 @@
         "typescript": "^5 || ^6 || ^7",
       },
     },
+    "packages/packages/gates/eligibility": {
+      "name": "@open-competition-kit/gates-eligibility",
+      "version": "0.0.1",
+      "dependencies": {
+        "@open-competition-kit/sdk": "workspace:*",
+        "zod": "^4.4.3",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+      },
+      "peerDependencies": {
+        "typescript": "^5.9.3 || ^6.0.0 || ^7.0.0",
+      },
+    },
     "packages/packages/gates/standard": {
       "name": "@open-competition-kit/gates-standard",
       "version": "0.0.11",
@@ -757,6 +771,8 @@
     "@open-competition-kit/db-prisma": ["@open-competition-kit/db-prisma@workspace:packages/packages/db/prisma"],
 
     "@open-competition-kit/form-json": ["@open-competition-kit/form-json@workspace:packages/packages/form/json"],
+
+    "@open-competition-kit/gates-eligibility": ["@open-competition-kit/gates-eligibility@workspace:packages/packages/gates/eligibility"],
 
     "@open-competition-kit/gates-standard": ["@open-competition-kit/gates-standard@workspace:packages/packages/gates/standard"],
 

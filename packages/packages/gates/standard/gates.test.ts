@@ -3,6 +3,8 @@ import type { Submission } from "@open-competition-kit/sdk";
 import {
   attemptsGate,
   attemptsReport,
+  queueGate,
+  queueReport,
   rateGate,
   rateReport,
   windowGate,
@@ -272,5 +274,42 @@ describe("rateReport", () => {
       );
       expect(blocked).toBe(refused);
     }
+  });
+});
+
+describe("queueGate", () => {
+  it("allows a track that sets no limit, however much is waiting", () => {
+    expect(queueGate({}, 5)).toEqual([]);
+  });
+
+  it("refuses while as many are waiting as the track allows", () => {
+    const [refusal] = queueGate({ maxQueued: 1 }, 1);
+    expect(refusal?.gate).toBe("queue");
+    expect(refusal?.detail).toEqual({ waiting: 1, max: 1 });
+    expect(queueGate({ maxQueued: 2 }, 1)).toEqual([]);
+  });
+
+  it("allows again once nothing is waiting", () => {
+    expect(queueGate({ maxQueued: 1 }, 0)).toEqual([]);
+  });
+});
+
+describe("queueReport", () => {
+  it("says nothing on a track without the rule", () => {
+    expect(queueReport({}, 0, true)).toEqual([]);
+  });
+
+  it("states the rule to somebody who is not signed in", () => {
+    expect(queueReport({ maxQueued: 1 }, 0, false)).toEqual([
+      { gate: "queue", state: "ok", label: "1 at a time", data: { max: 1 } },
+    ]);
+  });
+
+  it("is blocked while the competitor's last submission is running", () => {
+    expect(queueReport({ maxQueued: 1 }, 1, true)[0]).toMatchObject({
+      state: "blocked",
+      label: "Still evaluating",
+    });
+    expect(queueReport({ maxQueued: 1 }, 0, true)[0]).toMatchObject({ state: "ok" });
   });
 });

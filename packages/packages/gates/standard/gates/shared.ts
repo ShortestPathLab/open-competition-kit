@@ -44,7 +44,7 @@ export const gatesOf = async (track: string): Promise<GatedTrack> => {
 
 /** Whether either quota needs the competitor's submission history to answer. */
 export const needsHistory = (def: GatedTrack) =>
-  def.maxSubmissions != null || def.rateLimit != null;
+  def.maxSubmissions != null || def.rateLimit != null || def.maxQueued != null;
 
 export const historyFor = async (user: string | undefined, track: string) =>
   user ? await unsafe(submissions.list({ user, track })) : [];
