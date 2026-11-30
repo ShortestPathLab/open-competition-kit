@@ -19,7 +19,9 @@ import {
 } from "@open-competition-kit/sdk";
 import { arenaBoard, type ArenaTrack } from "./config";
 import { entrantOf } from "./entrant";
-import { outcomeOf } from "./result";
+import { tally } from "./rating";
+import { outcomeOf, teamsOf, type MatchShape, type ResultRule } from "./result";
+import { shapeOf } from "./ladder";
 import { ladderRows, type Standing, type Standings } from "./standings";
 import { arenaOf, arenaTracksOf } from "./state";
 import { readStandings } from "./tick";
@@ -39,19 +41,26 @@ export const describeSeat = (
   rows: readonly Row[] | undefined,
   seats: number,
   seat: number,
-  result: ArenaTrack["result"],
+  result: ResultRule,
+  shape: MatchShape = {},
 ): string => {
   const outcome = outcomeOf(
     { id: "", createdAt: 0, status, seats: Array.from({ length: seats }, () => ""), rows },
     result,
+    shape,
   );
   if (outcome.kind === "open") return status === "running" ? "Running" : "Waiting";
   if (outcome.kind === "cancelled") return "Cancelled";
   if (outcome.kind === "void") return "No result";
+  // Somebody was at fault. It cost them the game and counted for nobody else.
+  if (outcome.forfeit) return outcome.forfeit.includes(seat) ? "Forfeited" : "Not counted";
+
   const mine = outcome.places[seat]!;
-  if (outcome.places.some((place, other) => other !== seat && place === mine)) return "Drew";
-  if (seats === 2) return mine === 0 ? "Won" : "Lost";
-  return mine === 0 ? "Won" : `Placed ${mine + 1} of ${seats}`;
+  const standing = tally(outcome.places, seat, outcome.teams);
+  if (standing === "draw") return "Drew";
+  const sides = outcome.teams ? new Set(outcome.teams).size : seats;
+  if (sides === 2) return standing === "win" ? "Won" : "Lost";
+  return mine === 0 ? "Won" : `Placed ${mine + 1} of ${sides}`;
 };
 
 /**
@@ -76,7 +85,22 @@ const nameOf = async (submission: string) => {
   return user?.name || entry.user;
 };
 
-/** An entry's most recent matches, newest first, as a markdown table. */
+/** Text that can sit in one cell of a markdown table. */
+const cell = (value: unknown) =>
+  String(value ?? "")
+    .replace(/\s+/g, " ")
+    .replaceAll("|", "\\|")
+    .trim();
+
+/**
+ * An entry's most recent matches, newest first, as a markdown table.
+ *
+ * On a track with teams, the other seats are split into who the entry played
+ * with and who it played against. The columns after the result are the
+ * competitor's own row and nobody else's: the fields the track's
+ * `result.columns` names, and the referee's note to this seat where any match
+ * has one.
+ */
 const recentMatches = async (submission: string, arena: ArenaTrack) => {
   const mine = await unsafe(seatRows.list({ submission }));
   const newest = mine
@@ -84,26 +108,57 @@ const recentMatches = async (submission: string, arena: ArenaTrack) => {
     .slice(0, RECENT);
   if (!newest.length) return undefined;
 
-  const lines: string[] = [];
+  const shape = shapeOf(arena);
+  const lines: { cells: string[]; note: string; files: string }[] = [];
   for (const seat of newest) {
     const job = await unsafe(jobs.get(seat.job)).catch(() => undefined);
     if (!job) continue;
-    const all = await unsafe(jobs.seats(seat.job));
+    const all = (await unsafe(jobs.seats(seat.job))).toSorted((a, b) => a.position - b.position);
     const stored = await unsafe(
       outputs.get({ owner: seat.job, reference: reference.std.output }),
     ).catch(() => undefined);
     const rows = Array.isArray(stored) ? (stored as Row[]) : undefined;
-    const others = await Promise.all(
-      all.filter((other) => other.position !== seat.position).map((o) => nameOf(o.submission)),
-    );
-    const result = describeSeat(job.status, rows, all.length, seat.position, arena.result);
+
+    const teams = arena.teams ? teamsOf(all.length, arena.teams.size) : undefined;
+    const index = all.findIndex((other) => other.position === seat.position);
+    const namesOf = (keep: (other: number) => boolean) =>
+      Promise.all(
+        all.flatMap((other, i) => (i !== index && keep(i) ? [nameOf(other.submission)] : [])),
+      ).then((names) => names.join(", "));
+
+    const result = describeSeat(job.status, rows, all.length, index, arena.result, shape);
+    const own = rows?.[index];
     const kept = await unsafe(
       outputs.get({ owner: seat.job, reference: reference.std.artifacts }),
     ).catch(() => undefined);
-    lines.push(`| ${others.join(", ")} | ${result} | ${downloads(kept)} |`);
+
+    lines.push({
+      cells: [
+        ...(teams ? [await namesOf((i) => teams[i] === teams[index])] : []),
+        await namesOf((i) => !teams || teams[i] !== teams[index]),
+        result,
+        ...arena.result.columns.map(({ field }) => cell(own?.[field])),
+      ],
+      note: cell(own?.[arena.result.note]),
+      files: downloads(kept),
+    });
   }
 
-  return ["| Against | Result | Files |", "| --- | --- | --- |", ...lines].join("\n");
+  const noted = lines.some((line) => line.note);
+  const header = [
+    ...(arena.teams ? ["With"] : []),
+    "Against",
+    "Result",
+    ...arena.result.columns.map(({ field, name }) => name ?? field),
+    ...(noted ? ["Note"] : []),
+    "Files",
+  ];
+  const row = (cells: string[]) => `| ${cells.join(" | ")} |`;
+  return [
+    row(header),
+    row(header.map(() => "---")),
+    ...lines.map((line) => row([...line.cells, ...(noted ? [line.note] : []), line.files])),
+  ].join("\n");
 };
 
 const STATES = {

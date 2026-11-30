@@ -46,11 +46,19 @@ export type Match = {
  * What a match came to.
  *
  * `rated` carries a place per seat, 0 for the best, with equal places for
- * seats the referee could not separate. `void` is a match that ended without a
- * result anybody can trust. `open` has not ended, and `cancelled` never ran.
+ * seats the referee could not separate. On a track with teams, `teams` says
+ * which team each seat was on, and teammates share a place. `forfeit` lists
+ * the seats the referee held at fault: they are rated as having lost, and no
+ * other seat is rated at all. `void` is a match that ended without a result
+ * anybody can trust. `open` has not ended, and `cancelled` never ran.
  */
 export type Outcome =
-  | { kind: "rated"; places: readonly number[] }
+  | {
+      kind: "rated";
+      places: readonly number[];
+      teams?: readonly number[];
+      forfeit?: readonly number[];
+    }
   | { kind: "void" }
   | { kind: "open" }
   | { kind: "cancelled" };

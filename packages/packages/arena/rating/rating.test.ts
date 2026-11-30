@@ -191,3 +191,96 @@ describe("every system", () => {
     });
   }
 });
+
+describe("teams", () => {
+  const teams = [0, 0, 1, 1];
+  const aWins: Game = { units: ["a1", "a2", "b1", "b2"], places: [0, 0, 1, 1], teams };
+
+  it("does not count a place shared with a teammate as a draw", () => {
+    expect(tally([0, 0, 1, 1], 0, teams)).toBe("win");
+    expect(tally([0, 0, 1, 1], 3, teams)).toBe("loss");
+    expect(tally([0, 0, 0, 0], 0, teams)).toBe("draw");
+  });
+
+  it("moves both members of an elo team by the same amount", () => {
+    const out = elo([aWins], { params: { k: 16, initial: 1000 } });
+    expect(out.get("a1")!.rating).toBeCloseTo(1008, 6);
+    expect(out.get("a2")!.rating).toBeCloseTo(1008, 6);
+    expect(out.get("b1")!.rating).toBeCloseTo(992, 6);
+    expect(out.get("a1")).toMatchObject({ games: 1, wins: 1, draws: 0 });
+  });
+
+  it("rates an elo team at the mean of its members", () => {
+    // a1 is far ahead of a2, and the team sits level with b1 and b2.
+    const lead = { units: ["a1", "x"], places: [0, 1] };
+    const games = [...Array.from({ length: 10 }, () => lead), aWins];
+    const out = elo(games, { params: { k: 16, initial: 1000 } });
+    const before = elo(games.slice(0, 10), { params: { k: 16, initial: 1000 } });
+    const gained = out.get("a1")!.rating - before.get("a1")!.rating;
+    // The mean of a strong and a fresh player is above 1000, so the win was
+    // expected and is worth less than the 8 an even game pays.
+    expect(gained).toBeGreaterThan(0);
+    expect(gained).toBeLessThan(8);
+    expect(out.get("a2")!.rating - 1000).toBeCloseTo(gained, 6);
+  });
+
+  it("moves elo ratings by whole numbers when asked", () => {
+    const uneven = [
+      { units: ["a", "b"], places: [0, 1] },
+      { units: ["a", "b"], places: [0, 1] },
+    ];
+    const out = elo(uneven, { params: { round: 1 } });
+    expect(Number.isInteger(out.get("a")!.rating)).toBe(true);
+  });
+
+  it("raises both members of a winning openskill team and lowers both losers", () => {
+    const out = openskill([aWins]);
+    expect(out.get("a1")!.rating).toBeGreaterThan(25);
+    expect(out.get("a1")!.rating).toBeCloseTo(out.get("a2")!.rating, 9);
+    expect(out.get("b1")!.rating).toBeLessThan(25);
+    expect(out.get("a1")!.deviation!).toBeLessThan(25 / 3);
+  });
+
+  it("leaves openskill teammates apart, where a four-way tie would pull them together", () => {
+    const strong = { units: ["a1", "x"], places: [0, 1] };
+    const games = [strong, strong, strong, aWins];
+    const out = openskill(games);
+    expect(out.get("a1")!.rating).toBeGreaterThan(out.get("a2")!.rating + 1);
+  });
+});
+
+describe("forfeits", () => {
+  const teams = [0, 0, 1, 1];
+  const crash: Game = {
+    units: ["a1", "a2", "b1", "b2"],
+    places: [0, 0, 1, 1],
+    teams,
+    forfeit: [3],
+  };
+
+  for (const [name, system] of [
+    ["elo", elo],
+    ["openskill", openskill],
+  ] as const) {
+    it(`${name} rates the seat at fault as a loss and nobody else`, () => {
+      const out = system([crash]);
+      const start = system([]).size; // nobody has played
+      expect(start).toBe(0);
+      const fresh = system([{ units: ["p", "q"], places: [0, 0] }]).get("p")!.rating;
+      expect(out.get("b2")!.rating).toBeLessThan(fresh);
+      expect(out.get("b2")).toMatchObject({ games: 1, losses: 1, wins: 0 });
+      for (const other of ["a1", "a2", "b1"]) {
+        expect(out.get(other)!.rating).toBeCloseTo(fresh, 9);
+        expect(out.get(other)!.games).toBe(0);
+      }
+    });
+  }
+
+  it("costs each of two seats at fault a loss of their own", () => {
+    const both: Game = { ...crash, places: [0, 0, 0, 0], forfeit: [0, 3] };
+    const out = elo([both], { params: { k: 16, initial: 1000 } });
+    expect(out.get("a1")!.rating).toBeCloseTo(992, 6);
+    expect(out.get("b2")!.rating).toBeCloseTo(992, 6);
+    expect(out.get("a2")!.rating).toBeCloseTo(1000, 6);
+  });
+});

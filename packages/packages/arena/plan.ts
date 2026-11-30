@@ -84,8 +84,15 @@ export const planTrack = ({
     counts.set(id, (counts.get(id) ?? 0) + 1);
 
   for (const match of matches) {
-    const kind = cancelled.has(match.id) ? "cancelled" : outcomes.get(match.id)!.kind;
-    if (kind === "rated") match.seats.forEach((id) => bump(played, id));
+    const outcome = outcomes.get(match.id)!;
+    const kind = cancelled.has(match.id) ? "cancelled" : outcome.kind;
+    // A forfeit is a game for the seat at fault and for nobody else, so the
+    // others are still owed the one this should have been.
+    if (outcome.kind === "rated" && kind === "rated") {
+      match.seats.forEach((id, seat) => {
+        if (!outcome.forfeit || outcome.forfeit.includes(seat)) bump(played, id);
+      });
+    }
     if (kind === "open") match.seats.forEach((id) => bump(active, id));
     // Void matches count as meetings too. Two entries that cannot finish a game
     // together should not be paired again and again to find that out.

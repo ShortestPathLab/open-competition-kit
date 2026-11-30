@@ -1,13 +1,14 @@
-import { createCounts, type System } from "./types";
+import { createCounts, sidesOf, stepsOf, type System } from "./types";
 
 /**
  * The Plackett-Luce model from Weng and Lin's "A Bayesian Approximation Method
  * for Online Ranking", which is the default model of the OpenSkill libraries
  * and where this system gets its name.
  *
- * The one system here that takes any number of seats. A match is a ranking of
- * everybody in it, and each seat is moved by how it did against all the others
- * at once, so a four-player game is one update and not six.
+ * The one system here that takes any number of sides. A match is a ranking of
+ * everybody in it, and each side is moved by how it did against all the others
+ * at once, so a four-player game is one update and not six. A side is one seat
+ * or a team, and a team is rated as the sum of its members.
  *
  * Written out here and not taken from a library because it is forty lines, the
  * paper gives it exactly, and a ladder's arithmetic is worth being able to read
@@ -38,40 +39,54 @@ export const openskill: System = (games, { params = {}, inherit } = {}) => {
   };
 
   for (const game of games) {
-    const seats = game.units.map((unit, seat) => ({
-      unit,
-      place: game.places[seat]!,
-      ...of(unit),
-    }));
+    // Read every seat before anything moves, so the steps of one game all
+    // start from the same ratings.
+    const before = game.units.map((unit) => of(unit));
+    const sides = sidesOf(game);
 
-    const c = Math.sqrt(seats.reduce((sum, seat) => sum + seat.sigma ** 2 + beta ** 2, 0));
-    const strength = seats.map((seat) => Math.exp(seat.mu / c));
+    for (const step of stepsOf(game)) {
+      // A side is rated as the sum of its members, each of whom then takes a
+      // share of the side's update in proportion to their own uncertainty.
+      const teams = sides.map((seats) => ({
+        seats,
+        place: step.places[seats[0]!]!,
+        mu: seats.reduce((sum, seat) => sum + before[seat]!.mu, 0),
+        variance: seats.reduce((sum, seat) => sum + before[seat]!.sigma ** 2, 0),
+      }));
 
-    // For each seat q: the strength of everybody who placed no better than q,
-    // and how many seats share q's place.
-    const atOrBelow = seats.map((q) =>
-      seats.reduce((sum, seat, i) => (seat.place >= q.place ? sum + strength[i]! : sum), 0),
-    );
-    const sharing = seats.map((q) => seats.filter((seat) => seat.place === q.place).length);
+      const c = Math.sqrt(teams.reduce((sum, team) => sum + team.variance + beta ** 2, 0));
+      const strength = teams.map((team) => Math.exp(team.mu / c));
 
-    const next = seats.map((seat, i) => {
-      let omega = 0;
-      let delta = 0;
-      seats.forEach((q, j) => {
-        if (q.place > seat.place) return;
-        const share = strength[i]! / atOrBelow[j]!;
-        omega += (i === j ? 1 - share : -share) / sharing[j]!;
-        delta += (share * (1 - share)) / sharing[j]!;
+      // For each side q: the strength of every side that placed no better than
+      // q, and how many sides share q's place.
+      const atOrBelow = teams.map((q) =>
+        teams.reduce((sum, team, i) => (team.place >= q.place ? sum + strength[i]! : sum), 0),
+      );
+      const sharing = teams.map((q) => teams.filter((team) => team.place === q.place).length);
+
+      teams.forEach((team, i) => {
+        let omega = 0;
+        let delta = 0;
+        teams.forEach((q, j) => {
+          if (q.place > team.place) return;
+          const share = strength[i]! / atOrBelow[j]!;
+          omega += (i === j ? 1 - share : -share) / sharing[j]!;
+          delta += (share * (1 - share)) / sharing[j]!;
+        });
+        omega *= team.variance / c;
+        delta *= (team.variance / c ** 2) * (Math.sqrt(team.variance) / c);
+
+        for (const seat of team.seats) {
+          if (!step.move.includes(seat)) continue;
+          const mine = before[seat]!;
+          const part = mine.sigma ** 2 / team.variance;
+          ratings.set(game.units[seat]!, {
+            mu: mine.mu + part * omega,
+            sigma: mine.sigma * Math.sqrt(Math.max(1 - part * delta, epsilon)),
+          });
+        }
       });
-      const variance = seat.sigma ** 2;
-      const gamma = seat.sigma / c;
-      return {
-        mu: seat.mu + (variance / c) * omega,
-        sigma: seat.sigma * Math.sqrt(Math.max(1 - (variance / c ** 2) * delta * gamma, epsilon)),
-      };
-    });
-
-    seats.forEach((seat, i) => ratings.set(seat.unit, next[i]!));
+    }
     counts.add(game);
   }
 

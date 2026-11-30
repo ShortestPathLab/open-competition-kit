@@ -26,11 +26,17 @@ export const suspendedIn = (
   const streak = new Map<string, number>();
 
   for (const match of matches.toSorted((a, b) => a.createdAt - b.createdAt)) {
-    const kind = outcomes.get(match.id)?.kind;
-    if (kind !== "rated" && kind !== "void") continue;
-    for (const entry of match.seats) {
-      streak.set(entry, kind === "void" ? (streak.get(entry) ?? 0) + 1 : 0);
-    }
+    const outcome = outcomes.get(match.id);
+    if (outcome?.kind !== "rated" && outcome?.kind !== "void") continue;
+    match.seats.forEach((entry, seat) => {
+      if (outcome.kind === "void") {
+        streak.set(entry, (streak.get(entry) ?? 0) + 1);
+        // A forfeit says nothing about the seats that were not at fault, so it
+        // neither adds to their count nor clears it.
+      } else if (!outcome.forfeit || outcome.forfeit.includes(seat)) {
+        streak.set(entry, 0);
+      }
+    });
   }
 
   return new Set([...streak].filter(([, voids]) => voids >= maxVoids).map(([entry]) => entry));

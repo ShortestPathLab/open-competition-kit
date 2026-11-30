@@ -14,7 +14,14 @@ describe("arenaTrack", () => {
     expect(arena.pool).toEqual({ keep: "latest" });
     expect(arena.games).toMatchObject({ min: 50, ongoing: false, queueDepth: 2, maxVoids: 5 });
     expect(arena.rating).toMatchObject({ system: "glicko2", per: "entry", inherit: true });
-    expect(arena.result).toEqual({ field: "score", order: "desc" });
+    expect(arena.result).toEqual({
+      field: "score",
+      order: "desc",
+      forfeit: "forfeit",
+      note: "note",
+      columns: [],
+    });
+    expect(arena.teams).toBeUndefined();
     expect(arena.house).toEqual([]);
   });
 
@@ -79,6 +86,37 @@ describe("arenaTrack", () => {
     expect(defaults({ games: { until: new Date("2027-06-01T00:00:00Z") } }).games.until).toBe(
       "2027-06-01T00:00:00.000Z",
     );
+  });
+});
+
+describe("teams", () => {
+  const issues = (block: Record<string, unknown>) => {
+    const parsed = arenaTrack.safeParse(block);
+    return parsed.success ? [] : parsed.error.issues.map((issue) => issue.path.join("."));
+  };
+
+  it("takes two teams of two under elo, which rates two sides", () => {
+    expect(issues({ seats: 4, teams: { size: 2 }, rating: { system: "elo" } })).toEqual([]);
+  });
+
+  it("refuses seats that do not deal into two or more whole teams", () => {
+    expect(issues({ seats: 4, teams: { size: 3 }, rating: { system: "openskill" } })).toEqual([
+      "teams.size",
+    ]);
+    expect(issues({ seats: 2, teams: { size: 2 }, rating: { system: "openskill" } })).toEqual([
+      "teams.size",
+    ]);
+  });
+
+  it("refuses a system that rates single seats", () => {
+    expect(issues({ seats: 4, teams: { size: 2 } })).toEqual(["rating.system"]);
+  });
+
+  it("refuses elo for more than two teams", () => {
+    expect(issues({ seats: 6, teams: { size: 2 }, rating: { system: "elo" } })).toEqual([
+      "rating.system",
+    ]);
+    expect(issues({ seats: 6, teams: { size: 2 }, rating: { system: "openskill" } })).toEqual([]);
   });
 });
 

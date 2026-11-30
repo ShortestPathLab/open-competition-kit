@@ -1,11 +1,17 @@
 import type { ArenaTrack } from "./config";
-import { systems, type Game, type Rating } from "./rating";
-import { outcomeOf } from "./result";
+import { systems, TEAM_SYSTEMS, type Game, type Rating } from "./rating";
+import { outcomeOf, type MatchShape } from "./result";
 import type { Entry, Match, Outcome } from "./types";
 
 /** What a rating belongs to: the entry, or whoever entered it. */
 export const unitOf = (entry: Entry, per: ArenaTrack["rating"]["per"]) =>
   per === "entry" ? entry.id : entry.entrant;
+
+/** What `outcomeOf` needs to know about a track to read one of its matches. */
+export const shapeOf = (arena: Pick<ArenaTrack, "rating" | "teams">): MatchShape => ({
+  teamSize: arena.teams?.size,
+  soloForfeit: TEAM_SYSTEMS.includes(arena.rating.system),
+});
 
 /** A stable order for matches: when they were made, then by id. */
 export const inOrder = (matches: readonly Match[]) =>
@@ -27,14 +33,14 @@ export const inOrder = (matches: readonly Match[]) =>
 export const rate = (
   entries: readonly Entry[],
   matches: readonly Match[],
-  arena: Pick<ArenaTrack, "rating" | "result">,
+  arena: Pick<ArenaTrack, "rating" | "result" | "teams">,
 ): { outcomes: Map<string, Outcome>; ratings: Map<string, Rating> } => {
   const known = new Map(entries.map((entry) => [entry.id, entry]));
   const outcomes = new Map<string, Outcome>();
   const games: Game[] = [];
 
   for (const match of inOrder(matches)) {
-    const outcome = outcomeOf(match, arena.result);
+    const outcome = outcomeOf(match, arena.result, shapeOf(arena));
     outcomes.set(match.id, outcome);
     if (outcome.kind !== "rated") continue;
 
@@ -46,6 +52,8 @@ export const rate = (
     games.push({
       units: seated.map((entry) => unitOf(entry!, arena.rating.per)),
       places: outcome.places,
+      teams: outcome.teams,
+      forfeit: outcome.forfeit,
     });
   }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import type { Standings } from "./standings";
+import type { Row } from "./types";
 import { describeSeat, downloads, organiserItems } from "./surfaces";
 
 const by = { field: "score", order: "desc" } as const;
@@ -93,5 +94,28 @@ describe("organiserItems", () => {
     expect(warnings({ relaxed: 2 })).toMatch(/too small for `pairing.maxRepeats`/);
     expect(warnings({ stopped: "budget" })).toMatch(/budget is spent/);
     expect(warnings({ stopped: "until" })).toMatch(/games.until/);
+  });
+});
+
+describe("describeSeat on a track with teams", () => {
+  const by = { field: "score", order: "desc" } as const;
+  const teams = { teamSize: 2, soloForfeit: true };
+
+  it("reads the result by team, so teammates are not a draw", () => {
+    const rows = [{ score: 1 }, { score: 1 }, { score: 0 }, { score: 0 }];
+    expect(describeSeat("done", rows, 4, 1, by, teams)).toBe("Won");
+    expect(describeSeat("done", rows, 4, 2, by, teams)).toBe("Lost");
+  });
+
+  it("calls equal team scores a draw", () => {
+    const rows = [{ score: 0.5 }, { score: 0.5 }, { score: 0.5 }, { score: 0.5 }];
+    expect(describeSeat("done", rows, 4, 0, by, teams)).toBe("Drew");
+  });
+
+  it("tells the seat at fault it forfeited, and the others that it did not count", () => {
+    const rows: Row[] = [{}, {}, {}, { forfeit: true }];
+    expect(describeSeat("done", rows, 4, 3, by, teams)).toBe("Forfeited");
+    expect(describeSeat("done", rows, 4, 2, by, teams)).toBe("Not counted");
+    expect(describeSeat("done", rows, 4, 0, by, teams)).toBe("Not counted");
   });
 });

@@ -179,6 +179,29 @@ describe("planTrack", () => {
     expect(out.short).toBe(2);
   });
 
+  it("counts a forfeit as a game for the seat at fault and for nobody else", () => {
+    const teams = { seats: 4, teams: { size: 2 }, rating: { system: "elo" }, games: { min: 1 } };
+    const crash = match(["a", "b", "c", "d"], "done", [{}, {}, {}, { forfeit: true }]);
+    const out = plan(four, [crash], teams);
+    expect(out.played.get("d")).toBe(1);
+    expect(out.played.get("a")).toBeUndefined();
+    expect(out.ratings.get("d")).toMatchObject({ games: 1, losses: 1 });
+    // The other three are still owed a game, and the one at fault is not.
+    expect(out.short).toBe(3);
+  });
+
+  it("does not let somebody else's forfeit clear or add to a void streak", () => {
+    const two = [entry("a"), entry("b")];
+    const matches = [
+      voided("a", "b", 1),
+      match(["a", "b"], "done", [{}, { forfeit: true }], 2),
+      voided("a", "b", 3),
+    ];
+    const out = plan(two, matches, { rating: { system: "elo" }, games: { maxVoids: 2 } });
+    // a voided either side of b's forfeit, which says nothing about a.
+    expect(out.suspended).toEqual(["a"]);
+  });
+
   it("matches competitors against a house bot, and never schedules for the bot itself", () => {
     const house = entry("house", { entrant: "house:baseline", house: true });
     const out = plan([house, entry("a")], [], { games: { min: 2 } });

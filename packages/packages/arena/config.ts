@@ -9,7 +9,7 @@
  */
 import type { ConfigExtensions } from "@open-competition-kit/sdk";
 import { z } from "zod";
-import { TWO_SEATS_ONLY, type SystemName } from "./rating";
+import { TEAM_SYSTEMS, TWO_SIDES_ONLY, type SystemName } from "./rating";
 
 /**
  * The config with `with:` taken back out of it.
@@ -150,6 +150,32 @@ const result = z.object({
   field: z.string().min(1).default("score"),
   /** Whether more is better. Equal values are a draw. */
   order: z.enum(["asc", "desc"]).default("desc"),
+  /**
+   * The field a referee sets to `true` on a seat it holds at fault: one that
+   * crashed, stalled or broke a rule. That seat is rated as having lost and
+   * nobody else is rated, so one entry's crash costs nobody else anything.
+   */
+  forfeit: z.string().min(1).default("forfeit"),
+  /**
+   * The field holding a message for that seat's competitor alone, such as why
+   * their entry crashed. A match's log is kept from competitors because it
+   * holds every seat's output, and this is how a referee tells one of them
+   * something anyway.
+   */
+  note: z.string().min(1).default("note"),
+  /**
+   * Fields of a competitor's own row to show beside each of their matches,
+   * e.g. the points their team scored.
+   */
+  columns: z.array(z.object({ field: z.string().min(1), name: z.string().optional() })).default([]),
+});
+
+const teams = z.object({
+  /**
+   * Seats to a team. Seats are dealt to teams in order: with a size of 2,
+   * positions 0 and 1 are one team and 2 and 3 the next.
+   */
+  size: z.int().min(2),
 });
 
 const house = z.object({
@@ -164,6 +190,14 @@ const arenaShape = z
   .object({
     /** How many entries play in one match. */
     seats: z.int().min(2).default(2),
+    /**
+     * Play in teams. Absent, every seat plays for itself.
+     *
+     * Who is on a team is decided match by match, at random, from whoever was
+     * paired. Teammates share a result, and a team system rates each member on
+     * it: see `rating`.
+     */
+    teams: teams.optional(),
     /**
      * Whether an entry has to pass its own job before it is matched.
      *
@@ -185,10 +219,22 @@ const arenaShape = z
     const refuse = (path: (string | number)[], message: string) =>
       ctx.addIssue({ code: "custom", path, message });
 
-    if (arena.seats > 2 && TWO_SEATS_ONLY.includes(arena.rating.system as SystemName)) {
+    const system = arena.rating.system as SystemName;
+    const size = arena.teams?.size;
+    if (size !== undefined && (arena.seats % size !== 0 || arena.seats / size < 2)) {
+      refuse(
+        ["teams", "size"],
+        `${arena.seats} seats cannot be dealt into two or more teams of ${size}`,
+      );
+    }
+    if (size !== undefined && !TEAM_SYSTEMS.includes(system)) {
+      refuse(["rating", "system"], `${system} rates single seats. Use elo or openskill for teams.`);
+    }
+    const sides = size ? arena.seats / size : arena.seats;
+    if (sides > 2 && TWO_SIDES_ONLY.includes(system)) {
       refuse(
         ["rating", "system"],
-        `${arena.rating.system} rates two seats, and this track has ${arena.seats}. Use openskill.`,
+        `${system} rates two sides, and this track has ${Math.floor(sides)}. Use openskill.`,
       );
     }
     if (arena.pool.count !== undefined && arena.pool.keep !== "newest") {

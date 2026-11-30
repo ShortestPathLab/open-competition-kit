@@ -65,3 +65,63 @@ describe("outcomeOf", () => {
     expect(outcomeOf(match("cancelled"), by)).toEqual({ kind: "cancelled" });
   });
 });
+
+describe("outcomeOf with teams", () => {
+  const four = ["a", "b", "c", "d"];
+  const teams = { teamSize: 2 };
+
+  it("gives teammates their team's place", () => {
+    const rows = [{ score: 1 }, { score: 1 }, { score: 0 }, { score: 0 }];
+    expect(outcomeOf(match("done", rows, four), by, teams)).toEqual({
+      kind: "rated",
+      places: [0, 0, 1, 1],
+      teams: [0, 0, 1, 1],
+    });
+  });
+
+  it("takes a team's score as the mean of its seats", () => {
+    const rows = [{ score: 3 }, { score: 0 }, { score: 1 }, { score: 1 }];
+    const out = outcomeOf(match("done", rows, four), by, teams);
+    expect(out).toMatchObject({ places: [0, 0, 1, 1] });
+  });
+
+  it("is still void when a seat has no score", () => {
+    const rows: Row[] = [{ score: 1 }, {}, { score: 0 }, { score: 0 }];
+    expect(outcomeOf(match("done", rows, four), by, teams)).toEqual({ kind: "void" });
+  });
+});
+
+describe("outcomeOf with a forfeit", () => {
+  const four = ["a", "b", "c", "d"];
+
+  it("names the seat at fault and needs no scores", () => {
+    const rows: Row[] = [{}, {}, {}, { forfeit: true }];
+    expect(outcomeOf(match("done", rows, four), by, { teamSize: 2, soloForfeit: true })).toEqual({
+      kind: "rated",
+      places: [0, 0, 1, 1],
+      teams: [0, 0, 1, 1],
+      forfeit: [3],
+    });
+  });
+
+  it("is an ordinary loss where the system cannot rate one seat alone", () => {
+    const rows: Row[] = [{ forfeit: true }, {}];
+    expect(outcomeOf(match("done", rows), by)).toEqual({ kind: "rated", places: [1, 0] });
+  });
+
+  it("reads the field the track names", () => {
+    const rows: Row[] = [{ crashed: true }, { score: 1 }];
+    const out = outcomeOf(
+      match("done", rows),
+      { ...by, forfeit: "crashed" },
+      { soloForfeit: true },
+    );
+    expect(out).toMatchObject({ forfeit: [0] });
+  });
+
+  it("puts nobody ahead when every side had a seat at fault", () => {
+    const rows = [{ forfeit: true }, { forfeit: true }];
+    const out = outcomeOf(match("done", rows), by, { soloForfeit: true });
+    expect(out).toEqual({ kind: "rated", places: [0, 0], forfeit: [0, 1] });
+  });
+});

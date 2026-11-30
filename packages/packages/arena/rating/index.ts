@@ -15,5 +15,12 @@ export const systems = {
 
 export type SystemName = keyof typeof systems;
 
-/** The systems that only know how to compare two seats. */
-export const TWO_SEATS_ONLY: readonly SystemName[] = ["elo", "glicko2", "bradley-terry"];
+/** The systems that only know how to compare two sides. */
+export const TWO_SIDES_ONLY: readonly SystemName[] = ["elo", "glicko2", "bradley-terry"];
+
+/**
+ * The systems that can rate a team, and can rate one forfeiting seat while
+ * leaving everybody else alone. The other two fit a model to pairs of single
+ * players and have no way to say either.
+ */
+export const TEAM_SYSTEMS: readonly SystemName[] = ["elo", "openskill"];
