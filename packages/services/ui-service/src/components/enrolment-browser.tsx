@@ -205,10 +205,10 @@ export function EnrolmentBrowser({
           .includes(query)
       }
       signInTitle="Sign in to see enrolments"
-      signInDescription="Your competition participation is attached to your account."
+      signInDescription="View the tracks you've entered."
       loadingLabel="Loading enrolments..."
-      emptyTitle="You have not entered a track yet"
-      emptyDescription="Entering a track is what puts a competition on this page."
+      emptyTitle="No enrolments yet"
+      emptyDescription="Enrol in a track to see it here."
       noResultsTitle="No enrolments match your search"
       noResultsDescription="Try a different track or competition name."
       renderResults={(filtered) => (

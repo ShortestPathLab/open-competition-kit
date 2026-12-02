@@ -75,7 +75,7 @@ function MeSettingsPage() {
     <>
       <MePageHeader
         title="Settings"
-        description="Your account, as competition organisers see it."
+        description="How organisers see your profile."
         actions={
           user ? (
             <Button

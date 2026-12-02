@@ -88,7 +88,7 @@ export function ActivityChart({ rows, loading }: { rows: ActivityRow[]; loading:
           ? undefined
           : loading
             ? "Reading this competition's activity..."
-            : "Nothing has been submitted yet, so there is no shape to draw."
+            : "No submissions yet."
       }
     >
       <ChartContainer config={activityConfig} className="h-56 w-full">
@@ -145,10 +145,10 @@ export function ScoreDistributionChart({
         data.length
           ? undefined
           : loading
-            ? "Reading this competition's results..."
+            ? "Loading results..."
             : // Two different absences, and an organiser acts on them
               // differently: one waits, the other goes and looks at the runner.
-              "No run has produced a score yet. A runner writes one to the default output; until one does there is nothing to distribute."
+              "No scores yet. Check that the runner includes a score in its default output."
       }
     >
       <ChartContainer config={scoreConfig} className="h-56 w-full">

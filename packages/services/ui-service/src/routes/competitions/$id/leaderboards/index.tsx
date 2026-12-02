@@ -108,9 +108,7 @@ function LeaderboardsPage() {
                 <Trophy />
               </EmptyMedia>
               <EmptyTitle>No leaderboards yet</EmptyTitle>
-              <EmptyDescription>
-                No leaderboards have been configured for this competition yet.
-              </EmptyDescription>
+              <EmptyDescription>This competition has no leaderboards yet.</EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : (
@@ -181,10 +179,8 @@ function LeaderboardSection({ leaderboard }: { leaderboard: LeaderboardSummary }
             <EmptyMedia variant="icon">
               <TriangleAlert />
             </EmptyMedia>
-            <EmptyTitle>These standings didn't load</EmptyTitle>
-            <EmptyDescription>
-              The server didn't return this leaderboard. Try again, or reload the page.
-            </EmptyDescription>
+            <EmptyTitle>Couldn't load standings</EmptyTitle>
+            <EmptyDescription>Try again or reload the page.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
@@ -204,12 +200,8 @@ function LeaderboardSection({ leaderboard }: { leaderboard: LeaderboardSummary }
             <EmptyMedia variant="icon">
               <TriangleAlert />
             </EmptyMedia>
-            <EmptyTitle>Nothing draws this board</EmptyTitle>
-            <EmptyDescription>
-              {leaderboard.kind
-                ? `No installed package renders a leaderboard of kind "${leaderboard.kind}".`
-                : "No leaderboard package is installed."}
-            </EmptyDescription>
+            <EmptyTitle>Leaderboard unavailable</EmptyTitle>
+            <EmptyDescription>Contact the organiser for standings.</EmptyDescription>
           </EmptyHeader>
         </Empty>
       ) : (

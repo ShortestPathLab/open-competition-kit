@@ -87,7 +87,7 @@ export function DeadlinePanel({ tracks }: { tracks: readonly TrackReports[] }) {
     ? countdown.label
     : schedule.status === "closed"
       ? "Submissions closed"
-      : "No deadline ahead";
+      : "No upcoming deadline";
 
   // Nothing to put under the heading: no clock to run and no dates to list.
   if (!countdown && !shown.length) {

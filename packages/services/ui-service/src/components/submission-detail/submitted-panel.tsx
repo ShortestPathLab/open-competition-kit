@@ -25,7 +25,7 @@ export function SubmittedPanel({
       </PanelHeader>
       <PanelBody className="space-y-4">
         {body.fields.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No answers recorded.</p>
+          <p className="text-sm text-muted-foreground">No submission details.</p>
         ) : null}
         {body.fields.map((field) => (
           <div key={field.key} className="min-w-0">

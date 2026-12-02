@@ -17,7 +17,7 @@ export function SignInToEnrol() {
           <Lock />
         </EmptyMedia>
         <EmptyTitle>Sign in to enrol</EmptyTitle>
-        <EmptyDescription>Your enrolments are attached to your account.</EmptyDescription>
+        <EmptyDescription>Use your competition account.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <SignInButton />

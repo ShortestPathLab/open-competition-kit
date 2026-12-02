@@ -140,7 +140,7 @@ export function QueryFailure({ error }: { error: unknown }) {
       ? error.message
       : typeof error === "string" && error
         ? error
-        : "No message came with the error.";
+        : "No error details available.";
 
   return (
     <Empty className="rounded-2xl border border-dashed border-destructive/40">
@@ -148,10 +148,9 @@ export function QueryFailure({ error }: { error: unknown }) {
         <EmptyMedia variant="icon">
           <AlertTriangle className="text-destructive" />
         </EmptyMedia>
-        <EmptyTitle>This didn't load</EmptyTitle>
+        <EmptyTitle>Couldn't load this page</EmptyTitle>
         <EmptyDescription>
-          The server refused or failed the request, so nothing below is the real state of the
-          competition.
+          Competition data is unavailable.
           <span className="mt-2 block font-mono text-xs text-foreground">{message}</span>
         </EmptyDescription>
       </EmptyHeader>

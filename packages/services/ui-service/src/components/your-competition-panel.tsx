@@ -72,9 +72,7 @@ export function YourCompetitionPanel({
               <Lock />
             </EmptyMedia>
             <EmptyTitle>Sign in to take part</EmptyTitle>
-            <EmptyDescription>
-              Signing in tracks your submissions and your place on the board.
-            </EmptyDescription>
+            <EmptyDescription>Sign in to see your submissions and ranking.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <SignInButton />

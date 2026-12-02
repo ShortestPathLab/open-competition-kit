@@ -124,7 +124,7 @@ export function SettingControl({
         // and nothing to edit in place. Typing replaces it; leaving it alone
         // leaves it alone, which is why an empty box means "unchanged" here and
         // "unset" everywhere else.
-        placeholder={field.set ? "Set. Type to replace it." : "Not set"}
+        placeholder={field.set ? "Enter a replacement" : "Not set"}
         onChange={(event) => {
           const next = event.currentTarget.value;
           onChange(next === "" ? undefined : next);

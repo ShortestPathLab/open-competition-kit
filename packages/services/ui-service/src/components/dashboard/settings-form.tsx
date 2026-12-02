@@ -278,8 +278,7 @@ export function SettingsForm({
     return (
       <Panel>
         <PanelBody className="text-sm text-muted-foreground">
-          Nothing here is editable. Core declares no settable field on this competition, and no
-          installed package declares one either.
+          This competition has no editable settings.
         </PanelBody>
       </Panel>
     );
@@ -381,8 +380,7 @@ export function SettingsForm({
               </p>
             ) : null}
             <p className="text-sm text-muted-foreground">
-              These lines are what the change comes to. Put them under the node they belong to in
-              the config file, and restart.
+              Copy these changes into the matching section of your configuration file, then restart.
             </p>
             <YamlBlock yaml={result.yaml} />
           </PanelBody>

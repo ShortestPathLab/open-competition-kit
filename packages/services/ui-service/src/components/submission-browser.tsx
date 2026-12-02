@@ -99,7 +99,9 @@ function BodySummaryLine({ summary }: { summary: BodySummary }) {
   const { file, facts } = summary;
 
   if (!file && facts.length === 0) {
-    return <span className="mt-0.5 block text-sm text-muted-foreground">No answers recorded</span>;
+    return (
+      <span className="mt-0.5 block text-sm text-muted-foreground">No submission details</span>
+    );
   }
 
   // A single answer is named by being the only one, so its label is furniture.
@@ -251,7 +253,7 @@ export function SubmissionBrowser({
   // from a support thread, so it stays searchable and stays named last.
   searchPlaceholder,
   emptyTitle = "No submissions yet",
-  emptyDescription = "Create a submission to start building your history.",
+  emptyDescription = "Submit your work to a track.",
   noResultsTitle = "No submissions match your filters",
   noResultsDescription,
   showTrack = true,
@@ -291,7 +293,7 @@ export function SubmissionBrowser({
           .includes(query)
       }
       signInTitle="Sign in to view your submissions"
-      signInDescription="Once you participate in a competition, your work will show up here."
+      signInDescription="View your submissions across competitions."
       loadingLabel="Loading your submissions..."
       emptyTitle={emptyTitle}
       emptyDescription={emptyDescription}
@@ -299,7 +301,7 @@ export function SubmissionBrowser({
       noResultsDescription={
         noResultsDescription ??
         (hasTrackFilter
-          ? "Try a different search term or switch back to all tracks."
+          ? "Try another search or select all tracks."
           : "Try a different search term.")
       }
       renderResults={(filtered) => (

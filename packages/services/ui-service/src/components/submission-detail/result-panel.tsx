@@ -45,7 +45,7 @@ export function ResultPanel({
               : running
                 ? "The result appears here once this run finishes."
                 : job.logs.length
-                  ? "It stopped before the suite wrote an output. The logs below have the reason."
+                  ? "The run stopped without a result. Check the logs below."
                   : "The run wrote no output and no logs."}
           </p>
         </PanelBody>
@@ -125,7 +125,7 @@ export function LogsPanel({ job }: { job?: SubmissionJob }) {
         <PanelBody className="py-8 text-center">
           <p className="text-sm font-medium">{job ? "No logs for this run" : "No logs yet"}</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {job ? "This runner writes no logs." : "They appear once a run starts."}
+            {job ? "No log entries for this run." : "Logs appear when a run starts."}
           </p>
         </PanelBody>
       )}

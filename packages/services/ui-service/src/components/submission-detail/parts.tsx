@@ -85,7 +85,7 @@ export function ResultStat({
           formatScore(readout.headline.value)
         ) : (
           <span className="font-sans text-base">
-            {readout.present ? "No headline score" : "Not scored yet"}
+            {readout.present ? "No overall score" : "Not scored yet"}
           </span>
         )
       }
@@ -111,9 +111,9 @@ export function RunCard({
   const outcome = readout.headline
     ? `${readout.headline.label} ${formatScore(readout.headline.value)}`
     : tone === "destructive"
-      ? "No result written"
+      ? "No result"
       : tone === "pending"
-        ? "Waiting on the runner"
+        ? "Awaiting result"
         : `${job.outputs.length} output${job.outputs.length === 1 ? "" : "s"}`;
 
   return (

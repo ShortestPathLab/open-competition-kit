@@ -29,7 +29,7 @@ function CompetitionRulesPage() {
         competitionId={id}
         competitionName={competition.name}
         title="Rules"
-        description="What applies across the whole competition, and what each track adds on top."
+        description="Competition and track rules."
         meta={
           <HeaderStats>
             <Stat label="Tracks" value={competition.tracks.length} />
@@ -47,7 +47,7 @@ function CompetitionRulesPage() {
           <PanelBody>
             <div className={proseClass}>
               <Markdown remarkPlugins={[remarkGfm]}>
-                {competition.rules || "No rules have been published yet."}
+                {competition.rules || "No rules published yet."}
               </Markdown>
             </div>
           </PanelBody>

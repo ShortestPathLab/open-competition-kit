@@ -105,14 +105,14 @@ function SettingsPage() {
         competitionId={competitionId}
         competitionName={config.name}
         title="Settings"
-        description="What you can change about this competition without editing the config file by hand."
+        description="Manage competition settings."
       />
 
       <PageBody className="flex flex-col gap-10">
         <section className="flex flex-col gap-4">
           <SectionHeader
             title="Settings"
-            description="What this competition is called and how it reads, then every field the installed packages declare here, with their own labels and help text."
+            description="Edit competition details and package settings."
           />
 
           {/* Said where somebody is about to type. A word in the header would be
@@ -123,11 +123,9 @@ function SettingsPage() {
           <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
             <FlaskConical className="mt-0.5 size-4 shrink-0" />
             <span>
-              Editing settings here is a preview. It covers the fields below and nothing else:
-              tracks, leaderboards and the package list are edited in{" "}
-              <code className="font-mono text-xs break-all">{config.file}</code>. Keep that file
-              under version control and check what changed, the same as you would for an edit you
-              made by hand.
+              The settings editor is in preview. Edit tracks, leaderboards and packages in{" "}
+              <code className="font-mono text-xs break-all">{config.file}</code>. Use version
+              control to review changes.
             </span>
           </div>
 
@@ -150,15 +148,14 @@ function SettingsPage() {
             <span>
               {writable?.writable === false ? (
                 <>
-                  {writable.detail} Changes here can still be checked, and the lines to paste come
-                  back with the answer.
+                  {writable.detail} Check your changes here, then copy them into the configuration
+                  file.
                 </>
               ) : (
                 <>
                   Changes are saved to{" "}
-                  <code className="font-mono text-xs break-all">{config.file}</code>, with its
-                  comments and layout left as they are. Both services read that file when they
-                  start, so a change applies after a restart.
+                  <code className="font-mono text-xs break-all">{config.file}</code>, preserving
+                  comments and formatting. Restart both services to apply changes.
                 </>
               )}
             </span>
@@ -187,7 +184,7 @@ function SettingsPage() {
           />
 
           {save.isError ? (
-            <ErrorNote>The save could not run: {(save.error as Error).message}</ErrorNote>
+            <ErrorNote>Couldn't save settings: {(save.error as Error).message}</ErrorNote>
           ) : null}
 
           <RestartPrompt open={asking} onDismiss={() => setAsking(false)} />
@@ -195,8 +192,8 @@ function SettingsPage() {
 
         <section className="flex flex-col gap-4">
           <SectionHeader
-            title="What this competition is made of"
-            description="Structure rather than settings. Adding a track or a board means editing the config file, where a list can say where its entries come from."
+            title="Competition configuration"
+            description="Add tracks and leaderboards in the configuration file."
           />
 
           <Panel>
@@ -214,8 +211,8 @@ function SettingsPage() {
               {/* The one field above that looks editable and is not. Every
                   enrolment, submission and job row points at this id, and
                   renaming it here would rename none of them. */}
-              The id is not editable. Every entry and submission in the database points at it, so
-              changing it here would read as a rename and land as a disappearance.
+              The ID is read-only here. It links existing enrolments and submissions to this
+              competition.
             </PanelBody>
           </Panel>
 
@@ -236,7 +233,7 @@ function SettingsPage() {
                   />
                 ))
               ) : (
-                <Row label="No tracks configured" value="Nothing can be submitted yet" />
+                <Row label="No tracks" value="Submissions unavailable" />
               )}
             </div>
           </Panel>
@@ -245,7 +242,7 @@ function SettingsPage() {
             <PanelHeader>
               <PanelTitle>Leaderboards</PanelTitle>
               <span className="text-xs text-muted-foreground">
-                Where each board's rows come from.
+                Tracks included in each leaderboard.
               </span>
             </PanelHeader>
             <div className="divide-y divide-border">
@@ -258,7 +255,7 @@ function SettingsPage() {
                   />
                 ))
               ) : (
-                <Row label="No leaderboards configured" value="Nothing is being ranked" />
+                <Row label="No leaderboards" value="Standings unavailable" />
               )}
             </div>
           </Panel>
@@ -267,7 +264,7 @@ function SettingsPage() {
             <PanelHeader>
               <PanelTitle>Packages</PanelTitle>
               <span className="text-xs text-muted-foreground">
-                The implementations this competition is composed of.
+                Packages used by this competition.
               </span>
             </PanelHeader>
             <div className="flex flex-wrap gap-2 p-5">

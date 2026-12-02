@@ -38,7 +38,7 @@ export function SubmissionsPanel({
           <PanelEmpty
             icon={<ClipboardList />}
             title="No submissions yet"
-            description="Once you submit to a track, they will show up here."
+            description="Submit to a track to see your work here."
           />
         </PanelBody>
       ) : (

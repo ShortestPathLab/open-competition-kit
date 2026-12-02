@@ -47,8 +47,8 @@ function MeSubmissionsPage() {
           oneTrack
             ? "Every submission you have made, newest first."
             : competition
-              ? "Every submission you have made across tracks, newest first."
-              : "Every submission you have made across competitions and tracks, newest first."
+              ? "Your submissions across tracks, newest first."
+              : "Your submissions across competitions, newest first."
         }
         actions={<BrowseCompetitionsButton />}
         meta={

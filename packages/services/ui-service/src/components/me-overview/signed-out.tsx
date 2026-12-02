@@ -17,7 +17,7 @@ export function SignedOut() {
           <Lock />
         </EmptyMedia>
         <EmptyTitle>Sign in to view your dashboard</EmptyTitle>
-        <EmptyDescription>Your competition activity is connected to your account.</EmptyDescription>
+        <EmptyDescription>View your enrolments, submissions and results.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <SignInButton size="lg" className="h-10 px-5" />

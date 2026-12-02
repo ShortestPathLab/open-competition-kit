@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 function readMessage(error: unknown): string {
   if (error instanceof Error && error.message) return error.message;
   if (typeof error === "string" && error) return error;
-  return "No message came with the error.";
+  return "No error details available.";
 }
 
 /**
@@ -31,7 +31,7 @@ export function ErrorPage({ error, reset }: ErrorComponentProps) {
       code="Error"
       tone="destructive"
       title="This page didn't load"
-      description="The page hit an error on its way in. Trying again usually clears it; if it doesn't, the message below says what went wrong."
+      description="Try loading the page again."
       actions={
         <>
           <Button

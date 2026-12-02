@@ -128,11 +128,11 @@ export function RestartPrompt({
           <AlertDialogDescription>
             {phase === "late" ? (
               <>
-                The service has not answered for a minute. It was stopped, so something has to start
-                it again. {support?.detail}
+                The service is still offline after one minute. Check that it has restarted.{" "}
+                {support?.detail}
               </>
             ) : waiting ? (
-              "Waiting for the service to answer again. This page reloads by itself when it does."
+              "Waiting for the service to restart. This page will reload automatically."
             ) : (
               <>
                 Your changes are saved to the config file. Open Competition Kit reads that file when

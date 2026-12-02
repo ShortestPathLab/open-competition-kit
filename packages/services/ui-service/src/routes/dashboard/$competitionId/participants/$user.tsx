@@ -45,7 +45,7 @@ function ParticipantDetailPage() {
                 <EmptyMedia variant="icon">
                   <SearchX />
                 </EmptyMedia>
-                <EmptyTitle>Nobody here by that name</EmptyTitle>
+                <EmptyTitle>Participant not found</EmptyTitle>
                 <EmptyDescription>
                   {/* The id belongs on this page and nowhere else: somebody
                       following a link that does not work needs to see what was
@@ -152,7 +152,7 @@ function ParticipantDetailPage() {
           tracks={participant.tracks}
           isLoading={false}
           emptyTitle="No submissions yet"
-          emptyDescription="This person has entered a track but has not submitted anything to it."
+          emptyDescription="This participant has enrolled but hasn't submitted any work."
         />
       </PageBody>
     </>

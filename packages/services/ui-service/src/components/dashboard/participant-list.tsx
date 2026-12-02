@@ -97,8 +97,8 @@ export function ParticipantList({
         `${participant.userName} ${participant.user}`.toLowerCase().includes(query)
       }
       loadingLabel="Loading participants..."
-      emptyTitle="Nobody has entered yet"
-      emptyDescription="Participants appear here as soon as somebody enters one of this competition's tracks."
+      emptyTitle="No participants yet"
+      emptyDescription="Participants appear when they enrol in a track."
       noResultsTitle="No participants match your filters"
       noResultsDescription="Try a different name, or switch back to all tracks."
       renderResults={(filtered) => (

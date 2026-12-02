@@ -147,7 +147,7 @@ function SubmissionDetailPage() {
       <DetailNotice icon={<SearchX />} title="Submission not found">
         {/* The one place the id belongs: somebody following a link that does not
             work needs to see what was looked up. */}
-        Nothing here belongs to you under <code className="font-mono">{submissionId}</code>.
+        Your account has no submission with ID <code className="font-mono">{submissionId}</code>.
       </DetailNotice>
     );
   }
@@ -179,7 +179,7 @@ function SubmissionDetailPage() {
                 Evaluation history
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Every run scores this same submission.
+                Each run evaluates the same submission.
                 {jobs.length > 1 ? " Pick one to read its result and logs." : null}
               </p>
             </div>
@@ -192,8 +192,8 @@ function SubmissionDetailPage() {
                   </EmptyMedia>
                   <EmptyTitle>No runs yet</EmptyTitle>
                   <EmptyDescription>
-                    No jobs exist yet for this submission.
-                    {detail.canRerun ? " Use run again to create one." : null}
+                    This submission hasn't run yet.
+                    {detail.canRerun ? " Select Run again to start a run." : null}
                   </EmptyDescription>
                 </EmptyHeader>
               </Empty>

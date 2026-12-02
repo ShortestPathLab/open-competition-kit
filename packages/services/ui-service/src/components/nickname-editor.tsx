@@ -36,7 +36,7 @@ export function NicknameEditor({
 
   const description = mine.name
     ? "The leaderboard and other competitors see this name."
-    : "The leaderboard and other competitors see you as Anonymous. A nickname is optional.";
+    : "Other competitors see you as Anonymous unless you choose a nickname.";
 
   const body = mine.locked ? (
     <p className="flex items-center gap-2 text-sm text-muted-foreground">

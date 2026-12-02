@@ -113,7 +113,7 @@ function AdminSubmissionDetailPage() {
                 </EmptyMedia>
                 <EmptyTitle>Submission not found</EmptyTitle>
                 <EmptyDescription>
-                  Nothing in this competition has the id{" "}
+                  This competition has no entry with ID{" "}
                   <code className="font-mono">{submissionId}</code>.
                 </EmptyDescription>
               </EmptyHeader>
@@ -204,7 +204,7 @@ function AdminSubmissionDetailPage() {
                 Evaluation history
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Every run scores this same submission.
+                Each run evaluates the same submission.
                 {jobs.length > 1 ? " Pick one to read its result and logs." : null}
               </p>
             </div>
@@ -217,8 +217,8 @@ function AdminSubmissionDetailPage() {
                   </EmptyMedia>
                   <EmptyTitle>No runs yet</EmptyTitle>
                   <EmptyDescription>
-                    Nothing has evaluated this submission. Use run again to create a job for it, or
-                    check that a runner package is installed and configured.
+                    Select Run again to evaluate this submission. If it stays queued, check your
+                    runner settings.
                   </EmptyDescription>
                 </EmptyHeader>
               </Empty>

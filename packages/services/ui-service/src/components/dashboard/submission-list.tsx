@@ -21,7 +21,9 @@ function BodySummaryLine({ summary }: { summary: BodySummary }) {
   const { file, facts } = summary;
 
   if (!file && facts.length === 0) {
-    return <span className="mt-0.5 block text-xs text-muted-foreground">No answers recorded</span>;
+    return (
+      <span className="mt-0.5 block text-xs text-muted-foreground">No submission details</span>
+    );
   }
 
   const labelled = facts.length > 1;
@@ -112,7 +114,7 @@ export function SubmissionList({
   /** Off on a page that is already about one track or one person. */
   showTrack = true,
   emptyTitle = "No submissions yet",
-  emptyDescription = "Submissions across this competition's tracks appear here as soon as competitors start entering.",
+  emptyDescription = "Submissions from all tracks appear here.",
 }: {
   competitionId: string;
   rows: ActivityRow[];
@@ -148,7 +150,7 @@ export function SubmissionList({
       emptyTitle={emptyTitle}
       emptyDescription={emptyDescription}
       noResultsTitle="No submissions match your filters"
-      noResultsDescription="Try a different search term, or switch back to all tracks."
+      noResultsDescription="Try another search or select all tracks."
       renderResults={(filtered) => (
         <div className="overflow-hidden rounded-xl border border-border bg-card">
           <ListHeader columns={ROW_COLUMNS}>

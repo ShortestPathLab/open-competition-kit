@@ -38,7 +38,7 @@ function CompetitionEnrolPage() {
         crumb="Enrol"
         description={
           competition.tracks.length > 1
-            ? "Pick the track you want to compete in, then confirm. You can enter more than one."
+            ? "Choose a track and confirm your enrolment. You can enter more than one."
             : "Check the track below, then confirm."
         }
       />
@@ -46,9 +46,7 @@ function CompetitionEnrolPage() {
         <Panel>
           <PanelHeader className="flex-col items-start gap-1">
             <PanelTitle>Choose a track</PanelTitle>
-            <PanelDescription>
-              Participation happens at the track level for this competition.
-            </PanelDescription>
+            <PanelDescription>Enrol in a track to enter this competition.</PanelDescription>
           </PanelHeader>
           <PanelBody className="space-y-5">
             {!isSignedIn ? (

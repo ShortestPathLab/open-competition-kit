@@ -21,7 +21,7 @@ function TracksPage() {
         competitionId={id}
         competitionName={competition?.name}
         title="Tracks"
-        description="Each track has its own window, rules and leaderboard."
+        description="Each track has its own schedule, rules and leaderboard."
         meta={
           <HeaderStats>
             <Stat label="Tracks" value={isLoading ? undefined : trackCount} />

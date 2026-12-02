@@ -41,7 +41,7 @@ function MeIndexPage() {
         // as well made the two lines say the same thing twice, and it left the
         // breadcrumb stopping a step short of every sibling's.
         title="Overview"
-        description="Everything you have entered, in one place."
+        description="Your competitions and tracks."
         actions={<BrowseCompetitionsButton />}
         // Only once there is a signed-in reader for these to be about. Signed
         // out, a strip of zeroes reads as an empty account rather than as a

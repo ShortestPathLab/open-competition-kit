@@ -55,7 +55,7 @@ function CompetitionsPage() {
       <main className="mx-auto max-w-7xl px-6 py-8">
         <PageHeader
           title="Competitions"
-          description="Browse the competitions on offer, enrol in a track, and submit your work for evaluation."
+          description="Choose a competition, enrol in a track and submit your work."
           actions={
             <div className="w-full sm:w-72">
               <SearchInput
@@ -73,9 +73,7 @@ function CompetitionsPage() {
                 <Trophy />
               </EmptyMedia>
               <EmptyTitle>No competitions yet</EmptyTitle>
-              <EmptyDescription>
-                There are no competitions to browse right now. Check back soon.
-              </EmptyDescription>
+              <EmptyDescription>Check back for upcoming competitions.</EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : filteredCompetitions.length === 0 ? (

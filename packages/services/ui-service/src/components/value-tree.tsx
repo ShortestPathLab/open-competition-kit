@@ -51,7 +51,7 @@ export function ValueTree({
   if (entries.length === 0) {
     return (
       <p className={cn("text-sm text-muted-foreground", className)}>
-        {isList ? "Nothing in this list" : "Nothing recorded"}
+        {isList ? "Empty list" : "No details"}
       </p>
     );
   }

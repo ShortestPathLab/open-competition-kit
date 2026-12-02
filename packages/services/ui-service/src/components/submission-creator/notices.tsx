@@ -33,7 +33,7 @@ function Notice({
 export function NoTracks() {
   return (
     <Notice icon={<Layers3 />} title="No tracks available">
-      Nothing is open for submission yet.
+      No tracks are accepting submissions.
     </Notice>
   );
 }

@@ -39,7 +39,7 @@ function NoTracks() {
           <Layers3 />
         </EmptyMedia>
         <EmptyTitle>No tracks yet</EmptyTitle>
-        <EmptyDescription>This competition doesn't have any tracks published yet.</EmptyDescription>
+        <EmptyDescription>No published tracks yet.</EmptyDescription>
       </EmptyHeader>
     </Empty>
   );
@@ -53,7 +53,7 @@ function NoMatches() {
           <SearchX />
         </EmptyMedia>
         <EmptyTitle>No tracks match your filters</EmptyTitle>
-        <EmptyDescription>Try a different keyword, or switch back to all tracks.</EmptyDescription>
+        <EmptyDescription>Try another search or select all tracks.</EmptyDescription>
       </EmptyHeader>
     </Empty>
   );

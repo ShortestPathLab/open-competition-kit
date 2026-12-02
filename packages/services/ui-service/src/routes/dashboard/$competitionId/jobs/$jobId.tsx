@@ -58,7 +58,7 @@ function AdminJobPage() {
                 </EmptyMedia>
                 <EmptyTitle>Job not found</EmptyTitle>
                 <EmptyDescription>
-                  Nothing in this competition has the id <code className="font-mono">{jobId}</code>.
+                  This competition has no entry with ID <code className="font-mono">{jobId}</code>.
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>

@@ -68,9 +68,7 @@ function MeEnrolmentsPage() {
       <MePageHeader
         title="Enrolments"
         description={
-          competition
-            ? "Tracks you are participating in."
-            : "Tracks you are participating in, grouped by the competition they belong to."
+          competition ? "Tracks you are participating in." : "Your tracks, grouped by competition."
         }
         actions={<BrowseCompetitionsButton />}
         meta={
