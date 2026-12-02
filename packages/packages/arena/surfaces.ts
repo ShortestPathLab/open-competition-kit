@@ -9,12 +9,12 @@ import {
   jobs,
   seats as seatRows,
   outputs,
+  nicknames,
   reference,
   submissions,
   surface,
   surfaces,
   unsafe,
-  users,
   type SurfaceItem,
 } from "@open-competition-kit/sdk";
 import { arenaBoard, type ArenaTrack } from "./config";
@@ -107,8 +107,7 @@ export const downloads = (kept: unknown): string => {
 const nameOf = async (submission: string) => {
   const entry = await unsafe(submissions.get(submission)).catch(() => undefined);
   if (!entry) return "somebody";
-  const user = await unsafe(users.get(entry.user)).catch(() => undefined);
-  return user?.name || entry.user;
+  return nicknames.publicName(entry.user, entry.track);
 };
 
 /** Text that can sit in one cell of a markdown table. */

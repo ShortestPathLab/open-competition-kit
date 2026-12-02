@@ -1,10 +1,10 @@
 import sdk, {
+  nicknames,
   jobs,
   outputs,
   reference,
   submissions,
   unsafe,
-  users,
   type Leaderboard,
 } from "@open-competition-kit/sdk";
 import { groupBy as groupRows } from "es-toolkit";
@@ -90,6 +90,10 @@ async function collect(competition: string, from: LeaderboardSource) {
   let finished = 0;
 
   for (const track of trackIds) {
+    // A nickname belongs to one track, so the same person may be named
+    // differently in the next one.
+    const nameIn = await nicknames.namer(track);
+    names.clear();
     for (const submission of await unsafe(submissions.list({ track }))) {
       for (const job of await unsafe(jobs.list({ submission: submission.id }))) {
         if (UNFINISHED.has(job.status) || FAILED.has(job.status)) continue;
@@ -103,8 +107,7 @@ async function collect(competition: string, from: LeaderboardSource) {
         if (!produced.length) continue;
 
         if (!names.has(submission.user)) {
-          const user = await unsafe(users.get(submission.user)).catch(() => undefined);
-          names.set(submission.user, user?.name || submission.user);
+          names.set(submission.user, await nameIn(submission.user));
         }
 
         for (const produce of produced) {

@@ -1,3 +1,4 @@
+import { NicknameEditor } from "@/components/nickname-editor";
 import { SurfaceSlot } from "@/components/surface-slot";
 import { Button } from "@/components/ui/button";
 import type { TrackSummary } from "@/lib/competition-data";
@@ -42,6 +43,8 @@ export function EnrolledConfirmation({
         }}
         layout="inline"
       />
+
+      <NicknameEditor trackId={track.id} />
 
       <div className="flex flex-wrap items-center gap-3">
         <Button

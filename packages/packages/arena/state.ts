@@ -5,6 +5,7 @@
  * Everything that decides anything works from what this returns.
  */
 import {
+  nicknames,
   config,
   context,
   jobs,
@@ -13,7 +14,6 @@ import {
   submissions,
   tracks,
   unsafe,
-  users,
 } from "@open-competition-kit/sdk";
 import { arenaTrack, type ArenaTrack } from "./config";
 import { entrantOf } from "./entrant";
@@ -78,15 +78,19 @@ export type TrackState = {
  * enough for a tick to feel it.
  */
 export async function loadTrack(track: string, arena: ArenaTrack): Promise<TrackState> {
-  const [trackSubmissions, trackJobs, trackSeats, outputs, allUsers] = await Promise.all([
+  const [trackSubmissions, trackJobs, trackSeats, outputs, nameIn] = await Promise.all([
     unsafe(submissions.list({ track })),
     unsafe(jobs.list({ track })),
     unsafe(seats.list({ track })),
     unsafe(context.list({ namespace: OUTPUTS, reference: reference.std.output })),
-    unsafe(users.list({})),
+    // A nickname where the competition uses them, an account name where not.
+    nicknames.namer(track),
   ]);
 
-  const userNames = new Map(allUsers.map((user) => [user.id, user.name || user.id]));
+  const userNames = new Map<string, string>();
+  for (const user of new Set(trackSubmissions.map((submission) => submission.user))) {
+    userNames.set(user, await nameIn(user));
+  }
 
   // Qualification is the entry's own job, the one every submission is given.
   const passed = new Set(

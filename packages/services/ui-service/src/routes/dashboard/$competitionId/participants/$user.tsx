@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { SearchX } from "lucide-react";
 import { AdminPageHeader, type AdminParent } from "@/components/admin-page-header";
 import { formatDay, formatWhen, QueryFailure } from "@/components/dashboard/parts";
+import { NicknameModeration } from "@/components/dashboard/nickname-moderation";
 import { SubmissionList } from "@/components/dashboard/submission-list";
 import { HeaderStats, PageBody } from "@/components/page-header-band";
 import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/components/panel";
@@ -142,6 +143,8 @@ function ParticipantDetailPage() {
             )}
           </Panel>
         )}
+
+        <NicknameModeration competitionId={competitionId} user={participant.user} />
 
         <SubmissionList
           competitionId={competitionId}

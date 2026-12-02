@@ -33,6 +33,12 @@ export * as system from "./system";
  */
 export * as source from "./source";
 
+/**
+ * What a competitor is called in public: `nicknames.namer(track)` for a list,
+ * `nicknames.choose` and `nicknames.moderate` to change one.
+ */
+export * as nicknames from "./nicknames";
+
 export * from "./result";
 
 export * from "./instant";

@@ -192,6 +192,22 @@ export const CompetitionConfig = S.Struct({
    * that was configured before this field existed.
    */
   visibility: S.optional(S.Literal("draft", "published")),
+  /**
+   * Nicknames, when present. Left out, competitors are shown by their account
+   * names, as they always were.
+   *
+   * With it, a competitor may choose a nickname for each track they enter, and
+   * everywhere public shows that. One without a nickname is shown as
+   * "Anonymous", so turning this on is also what takes account names off the
+   * public pages. A nickname is never required. Organisers still see who is
+   * who, and can edit, reset and lock a nickname.
+   */
+  nicknames: S.optional(
+    S.Struct({
+      /** Words a nickname may not contain, matched without regard to case. */
+      blocklist: S.optional(S.Array(S.String)),
+    }),
+  ),
   organiser: S.optional(S.String),
   /**
    * The competition's picture, shown wherever it is named beside one: its card

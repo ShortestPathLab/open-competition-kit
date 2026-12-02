@@ -1,7 +1,11 @@
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { skipToken, useQuery } from "@tanstack/react-query";
-import sdk, { enrolments, unsafe, type LeaderboardUiDef } from "@open-competition-kit/sdk";
-import { uniq } from "es-toolkit";
+import sdk, {
+  enrolments,
+  nicknames,
+  unsafe,
+  type LeaderboardUiDef,
+} from "@open-competition-kit/sdk";
 import { z } from "zod";
 import { getAuthSession } from "./auth-server";
 import { resolveId } from "./configure-user";
@@ -50,19 +54,46 @@ const participantIdOf = (row: Record<string, Cell>): string | undefined => {
  * their id, which only happens for someone who never signed in through the app
  * that upserts the name.
  */
-async function participantNames(rows: Record<string, Cell>[]): Promise<Map<string, string>> {
+async function participantNames(
+  rows: Record<string, Cell>[],
+  boardTracks: readonly string[],
+): Promise<Map<string, string>> {
   // By id rather than by listing everyone: a board is capped at its own `limit`,
   // where the user table grows with the whole cohort.
-  const ids = uniq(rows.flatMap((row) => participantIdOf(row) ?? []));
+  const names = new Map<string, string>();
+  const namers = new Map<string, Promise<(user: string) => Promise<string>>>();
+  const namerFor = (track: string) => {
+    if (!namers.has(track)) namers.set(track, nicknames.namer(track));
+    return namers.get(track)!;
+  };
 
-  const named = await Promise.all(
-    ids.map(async (id) => {
-      const user = await unsafe(sdk.users.get(id)).catch(() => undefined);
-      return [id, user?.name] as const;
-    }),
-  );
+  for (const row of rows) {
+    const id = participantIdOf(row);
+    if (id === undefined || names.has(id)) continue;
+    // A row says which track it came from where its board spans several. One
+    // that does not is named as in the board's first track. With no track at
+    // all there is nothing to ask, and the id is left as it is.
+    const track = typeof row.track === "string" ? row.track : boardTracks[0];
+    if (!track) continue;
+    const name = await (await namerFor(track))(id).catch(() => undefined);
+    if (name) names.set(id, name);
+  }
 
-  return new Map(named.flatMap(([id, name]) => (name ? [[id, name] as [string, string]] : [])));
+  return names;
+}
+
+/** The tracks a board draws from, as its config says. */
+async function tracksOf(leaderboardId: string): Promise<string[]> {
+  const config = await unsafe(sdk.config.get());
+  for (const competition of config.competitions) {
+    const board = competition.leaderboards.find((entry) => entry.id === leaderboardId) as
+      | { arena?: { track?: string }; from?: { track?: string } }
+      | undefined;
+    if (!board) continue;
+    const named = board.arena?.track ?? board.from?.track;
+    return named ? [named] : competition.tracks.map((track) => track.id);
+  }
+  return [];
 }
 
 /** A row with its competitor named rather than identified. */
@@ -88,7 +119,7 @@ export const getLoadedLeaderboard = createServerFn({ method: "GET" })
 
     // Renamed here rather than in the renderer, so every board gets it whatever
     // package draws it, and so no competitor's email crosses the wire.
-    const names = await participantNames(items);
+    const names = await participantNames(items, await tracksOf(leaderboardId));
 
     return {
       ...def,
@@ -228,7 +259,7 @@ export const getCompetitionStandings = createServerFn({ method: "GET" })
     // so position in this array is position on the board.
     const rows = (def.items ?? []) as Array<Record<string, Cell>>;
 
-    const names = await participantNames(rows);
+    const names = await participantNames(rows, await tracksOf(board.id));
 
     const toEntry = (row: Record<string, Cell>, index: number) => {
       const participant = participantIdOf(row);
