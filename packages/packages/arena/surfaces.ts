@@ -29,8 +29,9 @@ import type { Row } from "./types";
 
 const RECENT = 10;
 
+/** Won, lost and drawn, short enough for a tile. */
 const record = (row: Pick<Standing, "wins" | "losses" | "draws">) =>
-  `${row.wins} won, ${row.losses} lost, ${row.draws} drawn`;
+  `${row.wins} / ${row.losses} / ${row.draws}`;
 
 const rating = (row: Standing) =>
   row.deviation === null ? `${row.rating}` : `${row.rating} ± ${row.deviation}`;
@@ -222,10 +223,11 @@ const STATES = {
   suspended: "Suspended",
 } as const;
 
-const forSubmission = async (submissionId: string): Promise<SurfaceItem[]> => {
+/** A submission, its track's arena, and its row on the standings if it has one. */
+const standingOf = async (submissionId: string) => {
   const submission = await unsafe(submissions.get(submissionId));
   const arena = await arenaOf(submission.track);
-  if (!arena) return [];
+  if (!arena) return undefined;
 
   const standings = await readStandings(submission.track);
   const row =
@@ -234,51 +236,65 @@ const forSubmission = async (submissionId: string): Promise<SurfaceItem[]> => {
       ? standings?.rows.find((line) => line.userId === entrantOf(submission))
       : undefined);
 
-  const items: SurfaceItem[] = [];
-  const suspended = standings?.suspended.includes(submissionId) ?? false;
+  return { arena, standings, row };
+};
 
-  if (row) {
-    items.push(
-      { kind: "fact", id: "arena/rating", label: "Rating", value: rating(row) },
+/** The header tiles: what an entry is judged on. Nothing until it is rated. */
+const statsForSubmission = async (submissionId: string): Promise<SurfaceItem[]> => {
+  const found = await standingOf(submissionId);
+  if (!found?.row) return [];
+  const { arena, row } = found;
+
+  return [
+    { kind: "fact", id: "arena/rating", label: "Rating", value: rating(row) },
+    {
+      kind: "fact",
+      id: "arena/games",
+      label: row.provisional ? "Rated games, in placement" : "Rated games",
+      value: row.provisional ? `${row.games} of ${arena.games.min}` : `${row.games}`,
+    },
+    { kind: "fact", id: "arena/record", label: "Won, lost, drawn", value: record(row) },
+    { kind: "fact", id: "arena/state", label: "Status", value: STATES[row.state] },
+  ];
+};
+
+/** The main column: an entry's matches. */
+const mainForSubmission = async (submissionId: string): Promise<SurfaceItem[]> => {
+  const found = await standingOf(submissionId);
+  if (!found) return [];
+
+  const table = await recentMatches(submissionId, found.arena);
+  return table ? [{ kind: "note", id: "arena/matches", title: "Recent matches", body: table }] : [];
+};
+
+/** The side column: why an entry has no rating, when it has none. */
+const forSubmission = async (submissionId: string): Promise<SurfaceItem[]> => {
+  const found = await standingOf(submissionId);
+  if (!found) return [];
+  const { arena, standings, row } = found;
+
+  if (standings?.suspended.includes(submissionId)) {
+    return [
       {
-        kind: "fact",
-        id: "arena/games",
-        label: "Rated games",
-        value: row.provisional
-          ? `${row.games} of ${arena.games.min}, in placement`
-          : `${row.games}`,
+        kind: "note",
+        id: "arena/suspended",
+        tone: "warning",
+        title: "This entry has been suspended",
+        body:
+          `Its last ${arena.games.maxVoids} matches all ended without a result, which usually ` +
+          `means it is crashing or running out of time. It will not be matched again. ` +
+          `Submit a new entry to rejoin the pool.`,
       },
-      { kind: "fact", id: "arena/record", label: "Record", value: record(row) },
-      { kind: "fact", id: "arena/state", label: "Status", value: STATES[row.state] },
-    );
+    ];
   }
+  if (row) return [];
 
-  if (suspended) {
-    items.push({
-      kind: "note",
-      id: "arena/suspended",
-      tone: "warning",
-      title: "This entry has been suspended",
-      body:
-        `Its last ${arena.games.maxVoids} matches all ended without a result, which usually ` +
-        `means it is crashing or running out of time. It will not be matched again. ` +
-        `Submit a new entry to rejoin the pool.`,
-    });
-  } else if (!row) {
-    const own = arena.qualify
-      ? (await unsafe(jobs.list({ submission: submissionId })))
-          .toSorted((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))
-          .at(0)
-      : undefined;
-    items.push(unratedNote(arena.qualify, own?.status));
-  }
-
-  const table = await recentMatches(submissionId, arena);
-  if (table) {
-    items.push({ kind: "note", id: "arena/matches", title: "Recent matches", body: table });
-  }
-
-  return items;
+  const own = arena.qualify
+    ? (await unsafe(jobs.list({ submission: submissionId })))
+        .toSorted((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))
+        .at(0)
+    : undefined;
+  return [unratedNote(arena.qualify, own?.status)];
 };
 
 const forCompetitor = async (competition: string, user?: string): Promise<SurfaceItem[]> => {
@@ -394,6 +410,8 @@ export const organiserItems = (
 
 export const content = surfaces({
   [surface.std.submissionDetail]: ({ subject }) => forSubmission(subject.submission),
+  [surface.std.submissionStats]: ({ subject }) => statsForSubmission(subject.submission),
+  [surface.std.submissionMain]: ({ subject }) => mainForSubmission(subject.submission),
   [surface.std.competitionYou]: ({ subject, user }) => forCompetitor(subject.competition, user),
   [surface.std.dashboardOverview]: async ({ subject }) => {
     const items: SurfaceItem[] = [];

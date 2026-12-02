@@ -244,6 +244,11 @@ function AdminSubmissionDetailPage() {
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
           <div className="space-y-4">
+            <SurfaceSlot
+              surface={surface.std.submissionMain}
+              subject={{ submission: detail.id }}
+              layout="inline"
+            />
             <ResultPanel
               job={selectedJob}
               readout={readout}

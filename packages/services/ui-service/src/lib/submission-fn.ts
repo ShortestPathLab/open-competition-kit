@@ -67,6 +67,8 @@ export type SubmissionJob = {
 
 export type SubmissionDetail = SubmissionBrowserItem & {
   jobs: SubmissionJob[];
+  /** False where the track has `rerun: false`. */
+  canRerun: boolean;
 };
 
 /** What a list row can say about a submission without opening it. */
@@ -182,6 +184,7 @@ const getSubmissionDetail = createServerFn({ method: "GET" })
       competitionId: submissionCompetition.id,
       competitionName: submissionCompetition.name ?? submissionCompetition.id,
       jobs: jobsWithOutputs,
+      canRerun: track.rerun !== false,
     };
   });
 

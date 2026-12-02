@@ -55,6 +55,12 @@ const rerunSubmission = createServerFn({ method: "POST" })
       throw new Error("Unauthorized");
     }
 
+    // The page hides the button, but this is a public endpoint either way.
+    const track = await unsafe(sdk.tracks.get(submission.track));
+    if (track.rerun === false) {
+      throw new Error("This track does not allow a submission to be run again.");
+    }
+
     return unsafe(sdk.jobs.createFromSubmission(submission.id));
   });
 
@@ -186,7 +192,8 @@ function SubmissionDetailPage() {
                   </EmptyMedia>
                   <EmptyTitle>No runs yet</EmptyTitle>
                   <EmptyDescription>
-                    No jobs exist yet for this submission. Use run again to create one.
+                    No jobs exist yet for this submission.
+                    {detail.canRerun ? " Use run again to create one." : null}
                   </EmptyDescription>
                 </EmptyHeader>
               </Empty>
@@ -212,6 +219,13 @@ function SubmissionDetailPage() {
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
           <div className="space-y-4">
+            {/* What a package says matters most about this submission, ahead of
+                its own run. A head-to-head track puts its matches here. */}
+            <SurfaceSlot
+              surface={surface.std.submissionMain}
+              subject={{ submission: detail.id }}
+              layout="inline"
+            />
             <ResultPanel
               job={selectedJob}
               readout={readout}

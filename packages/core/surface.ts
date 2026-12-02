@@ -48,6 +48,13 @@ export const std = {
   submissionNew: region("submission/new"),
   /** A submission's detail page, for where its contents came from. */
   submissionDetail: region("submission/detail"),
+  /**
+   * A submission's header, as tiles. Only `fact` items are drawn: each is one
+   * figure a competitor should see before anything else on the page.
+   */
+  submissionStats: region("submission/stats"),
+  /** The top of a submission's main column, above its own run's result. */
+  submissionMain: region("submission/main"),
   /** One evaluation run, for logs and artefacts that live elsewhere. */
   jobDetail: region("job/detail"),
   /** The reader's own overview, across every competition they have entered. */
@@ -71,6 +78,8 @@ type Subjects = {
   "enrolment/done": { competition: string; track: string; enrolment: string };
   "submission/new": { competition: string; track: string };
   "submission/detail": { submission: string };
+  "submission/stats": { submission: string };
+  "submission/main": { submission: string };
   "job/detail": { job: string };
   "me/overview": {};
   "dashboard/overview": { competition: string };

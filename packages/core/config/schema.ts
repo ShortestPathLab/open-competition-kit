@@ -163,6 +163,15 @@ export const TrackNode = S.Struct({
   description: S.optional(S.String),
   overview: S.optional(S.String),
   rules: S.optional(S.String),
+  /**
+   * Whether a competitor may run their own submission again.
+   *
+   * On unless set to false. Turn it off where a second run gains a competitor
+   * nothing and costs machine time, such as a head-to-head track whose own run
+   * only decides whether the entry may play. An organiser can always run a
+   * submission again.
+   */
+  rerun: S.optional(S.Boolean),
   form: FormNode,
 });
 

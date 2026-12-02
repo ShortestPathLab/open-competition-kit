@@ -84,6 +84,18 @@ function runsOf(items: readonly SurfaceItem[]): Run[] {
   return runs;
 }
 
+/**
+ * The `fact` items a region holds, for a caller that draws them itself.
+ *
+ * A header draws its figures as tiles, which a slot's own layout cannot do.
+ * Empty while loading and when nothing was contributed.
+ */
+export function useSurfaceFacts(surface: string, subject: Subject): FactItem[] {
+  const { data: session } = authClient.useSession();
+  const { data } = useSurface(surface, subject, session?.user?.id);
+  return (data?.items ?? []).filter((item): item is FactItem => item.kind === "fact");
+}
+
 export function SurfaceSlot({
   surface,
   subject,
