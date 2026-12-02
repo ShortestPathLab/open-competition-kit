@@ -1,3 +1,4 @@
+import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -20,7 +21,7 @@ const NOTE_ICONS = { success: CircleCheck, warning: TriangleAlert, danger: Circl
 
 function NoteIcon({ tone }: { tone: keyof typeof NOTE_ICONS }) {
   const Icon = NOTE_ICONS[tone];
-  return <Icon aria-hidden className={cn("mt-0.5 size-3.5 shrink-0", NOTE_ICON_TONES[tone])} />;
+  return <Icon aria-hidden className={cn("size-3.5 shrink-0", NOTE_ICON_TONES[tone])} />;
 }
 
 /**
@@ -63,35 +64,51 @@ export function Note({
 }) {
   const tone = note.tone ?? "info";
 
-  return (
-    <div className={cn("rounded-xl border p-4", NOTE_TONES[tone])}>
-      {note.title ? (
-        <p className="flex items-start gap-1.5 text-sm font-semibold">
+  const body = note.body ? (
+    <div
+      className={cn(
+        "prose prose-sm max-w-none text-muted-foreground dark:prose-invert",
+        "[&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:before:content-none [&_code]:after:content-none",
+        // A table wider than the rail scrolls inside the note, where it
+        // would otherwise push through the side of the page.
+        "[&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap",
+      )}
+    >
+      <Markdown remarkPlugins={[remarkGfm]}>{note.body}</Markdown>
+    </div>
+  ) : null;
+
+  const actions = note.actions?.length ? (
+    <div className={cn("flex flex-wrap gap-2", full && "flex-col")}>
+      {note.actions.map((action, index) => (
+        <ActionButton key={`${action.href}-${index}`} action={action} full={full} />
+      ))}
+    </div>
+  ) : null;
+
+  // A titled note is a panel like the ones around it: the title in a header
+  // strip, the rest beneath. A tone other than `info` tints it and adds an icon.
+  if (note.title) {
+    return (
+      <Panel className={tone === "info" ? undefined : NOTE_TONES[tone]}>
+        <PanelHeader className="justify-start gap-1.5">
           {tone === "info" ? null : <NoteIcon tone={tone} />}
-          {note.title}
-        </p>
-      ) : null}
-      {note.body ? (
-        <div
-          className={cn(
-            "prose prose-sm max-w-none text-muted-foreground dark:prose-invert",
-            "[&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:before:content-none [&_code]:after:content-none",
-            // A table wider than the rail scrolls inside the note, where it
-            // would otherwise push through the side of the page.
-            "[&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap",
-            note.title && "mt-1",
-          )}
-        >
-          <Markdown remarkPlugins={[remarkGfm]}>{note.body}</Markdown>
-        </div>
-      ) : null}
-      {note.actions?.length ? (
-        <div className={cn("mt-3 flex flex-wrap gap-2", full && "flex-col")}>
-          {note.actions.map((action, index) => (
-            <ActionButton key={`${action.href}-${index}`} action={action} full={full} />
-          ))}
-        </div>
-      ) : null}
+          <PanelTitle>{note.title}</PanelTitle>
+        </PanelHeader>
+        {body || actions ? (
+          <PanelBody className="space-y-3">
+            {body}
+            {actions}
+          </PanelBody>
+        ) : null}
+      </Panel>
+    );
+  }
+
+  return (
+    <div className={cn("space-y-3 rounded-xl border p-4", NOTE_TONES[tone])}>
+      {body}
+      {actions}
     </div>
   );
 }

@@ -200,18 +200,19 @@ export const unratedNote = (qualify: boolean, status: string | undefined): Surfa
       kind: "note",
       id: "arena/rejected",
       tone: "warning",
-      title: "Not in the pool",
-      body: "This entry's own run failed, so it is not matched. The log has the reason. Submit a new entry to join.",
+      title: "Rating",
+      body: "Not in the pool. This entry's own run failed, so it is not matched. The log has the reason. Submit a new entry to join.",
     };
   }
   return {
     kind: "note",
     id: "arena/waiting",
     tone: "info",
-    title: "Not rated yet",
-    body: qualify
-      ? "This entry joins the pool once its own run has finished, and is rated from its first finished match."
-      : "This entry is rated from its first finished match.",
+    title: "Rating",
+    body:
+      qualify && status !== "done"
+        ? "Not rated yet. This entry joins the pool once its own run has finished, and is rated from its first finished match."
+        : "Not rated yet. This entry is rated from its first finished match.",
   };
 };
 

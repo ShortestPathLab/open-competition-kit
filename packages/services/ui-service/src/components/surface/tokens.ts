@@ -27,11 +27,13 @@ export const ICONS: Record<string, LucideIcon> = {
   info: Info,
 };
 
+// A toned note is the card fill with a little of the tone mixed in. A bare 5%
+// tint has nothing beneath it and reads as unfilled on a light page.
 export const NOTE_TONES = {
-  info: "border-border bg-muted/40",
-  success: "border-success/30 bg-success/5",
-  warning: "border-warning/30 bg-warning/5",
-  danger: "border-destructive/30 bg-destructive/5",
+  info: "border-border bg-card",
+  success: "border-success/30 bg-[color-mix(in_oklab,var(--success)_5%,var(--card))]",
+  warning: "border-warning/30 bg-[color-mix(in_oklab,var(--warning)_5%,var(--card))]",
+  danger: "border-destructive/30 bg-[color-mix(in_oklab,var(--destructive)_5%,var(--card))]",
 } as const;
 
 /** The colour of the icon beside a note's title. An `info` note has no icon. */
