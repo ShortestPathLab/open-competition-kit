@@ -183,6 +183,57 @@ function SubmissionRow({
 }
 
 /**
+ * Submissions as a table, in the order given.
+ *
+ * On its own so the full list and a preview of it are the same rows under the
+ * same headings.
+ */
+export function SubmissionTable({
+  submissions,
+  outcomes,
+  outcomesLoading = false,
+  showCompetition,
+  showTrack,
+  className,
+}: {
+  submissions: SubmissionBrowserItem[];
+  outcomes?: Record<string, SubmissionOutcome>;
+  outcomesLoading?: boolean;
+  showCompetition: boolean;
+  showTrack: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={cn("overflow-hidden rounded-xl border border-border bg-card", className)}>
+      <div
+        className={cn(
+          showTrack ? ROW_COLUMNS : ROW_COLUMNS_NO_TRACK,
+          "border-b border-border bg-muted px-4 py-2.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase",
+        )}
+      >
+        <span>Submission</span>
+        {showTrack ? <span className="hidden sm:block">Track</span> : null}
+        <span className="hidden text-right sm:block">Runs</span>
+        <span className="justify-self-end">Result</span>
+        <span className="hidden sm:block" />
+      </div>
+      <div className="divide-y divide-border">
+        {submissions.map((submission) => (
+          <SubmissionRow
+            key={submission.id}
+            submission={submission}
+            outcome={outcomes?.[submission.id]}
+            outcomesLoading={outcomesLoading}
+            showCompetition={showCompetition}
+            showTrack={showTrack}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
  * Every submission the reader has made, as a ledger.
  *
  * The id leads because it is the only thing that tells two submissions to the
@@ -252,37 +303,18 @@ export function SubmissionBrowser({
           : "Try a different search term.")
       }
       renderResults={(filtered) => (
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
-          <div
-            className={cn(
-              showTrack ? ROW_COLUMNS : ROW_COLUMNS_NO_TRACK,
-              "border-b border-border bg-muted px-4 py-2.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase",
-            )}
-          >
-            <span>Submission</span>
-            {showTrack ? <span className="hidden sm:block">Track</span> : null}
-            <span className="hidden text-right sm:block">Runs</span>
-            <span className="justify-self-end">Result</span>
-            <span className="hidden sm:block" />
-          </div>
-          <div className="divide-y divide-border">
-            {/* Newest first. `listUserSubmissions` returns them in creation
-                order, which is the only ordering available: no record in the
-                kit carries a created instant yet.
-                TODO(api): a `createdAt` on a submission would give this list a
-                When column and let it group by day, as the mockup does. */}
-            {[...filtered].reverse().map((submission) => (
-              <SubmissionRow
-                key={submission.id}
-                submission={submission}
-                outcome={outcomes?.[submission.id]}
-                outcomesLoading={outcomesLoading}
-                showCompetition={showCompetition}
-                showTrack={showTrack}
-              />
-            ))}
-          </div>
-        </div>
+        <SubmissionTable
+          // Newest first. `listUserSubmissions` returns them in creation
+          // order, which is the only ordering available: no record in the
+          // kit carries a created instant yet.
+          // TODO(api): a `createdAt` on a submission would give this list a
+          // When column and let it group by day, as the mockup does.
+          submissions={[...filtered].reverse()}
+          outcomes={outcomes}
+          outcomesLoading={outcomesLoading}
+          showCompetition={showCompetition}
+          showTrack={showTrack}
+        />
       )}
     />
   );

@@ -1,16 +1,15 @@
+import { EnrolmentCard } from "@/components/track-detail/enrolment-card";
 import { CompetitionPageHeader } from "@/components/competition-page-header";
 import { TrackIcon } from "@/components/entity-icon";
 import { MarkdownPanel } from "@/components/markdown-panel";
 import { NotFoundPage } from "@/components/not-found-page";
 import { PageBody } from "@/components/page-header-band";
 import { PageSkeleton } from "@/components/skeletons";
-import { SurfaceSlot } from "@/components/surface-slot";
 import { TrackActions } from "@/components/track-detail/track-actions";
 import { TrackDescription } from "@/components/track-detail/track-description";
 import { TrackStats } from "@/components/track-detail/track-stats";
 import { ensureTrack } from "@/lib/route-guards";
 import { useTrackDetail } from "@/lib/track-detail-fn";
-import { surface } from "@open-competition-kit/sdk/surface";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/competitions/$id/tracks/$trackId")({
@@ -83,11 +82,7 @@ function TrackDetailsPage() {
       <PageBody className="space-y-6">
         {/* Ahead of the rules: what a package set up for this track is part of
             getting ready for it, and that comes before the reading. */}
-        <SurfaceSlot
-          surface={surface.std.trackDetail}
-          subject={{ competition: competitionId, track: trackId }}
-          layout="inline"
-        />
+        <EnrolmentCard competitionId={competitionId} trackId={trackId} isEnrolled={isEnrolled} />
 
         <MarkdownPanel title="Rules" markdown={track.rules} fallback="No rules published." />
       </PageBody>

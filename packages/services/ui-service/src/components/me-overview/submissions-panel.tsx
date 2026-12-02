@@ -1,70 +1,59 @@
+import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/components/panel";
+import { SubmissionTable } from "@/components/submission-browser";
 import { Button } from "@/components/ui/button";
 import type { UserSubmissionSummary } from "@/lib/competition-data";
+import type { SubmissionOutcome } from "@/lib/submission-fn";
 import { Link } from "@tanstack/react-router";
 import { ClipboardList } from "lucide-react";
-import { PanelEmpty, PreviewPanel } from "./preview-panel";
+import { PanelEmpty } from "./preview-panel";
 
-/** One more than the enrolments panel: these rows are a third of the height. */
 const PREVIEW_COUNT = 5;
 
+/** The newest few submissions, as the same table the submissions page shows. */
 export function SubmissionsPanel({
   submissions,
+  outcomes,
+  outcomesLoading,
   showTrack = true,
   showCompetition = true,
 }: {
   submissions: UserSubmissionSummary[];
-  /** Off when the deployment has one track, which would head every card the same. */
+  outcomes?: Record<string, SubmissionOutcome>;
+  outcomesLoading?: boolean;
+  /** Off when the deployment has one track, which would put the same name on every row. */
   showTrack?: boolean;
   /** Off when the deployment has one competition. */
   showCompetition?: boolean;
 }) {
   return (
-    <PreviewPanel
-      title="Submissions"
-      seeAll={
+    <Panel>
+      <PanelHeader>
+        <PanelTitle>Submissions</PanelTitle>
         <Button variant="outline" render={<Link to="/me/submissions" />}>
           See all
         </Button>
-      }
-    >
+      </PanelHeader>
       {submissions.length === 0 ? (
-        <PanelEmpty
-          icon={<ClipboardList />}
-          title="No submissions yet"
-          description="Once you submit to a track, they will show up here."
-        />
+        <PanelBody>
+          <PanelEmpty
+            icon={<ClipboardList />}
+            title="No submissions yet"
+            description="Once you submit to a track, they will show up here."
+          />
+        </PanelBody>
       ) : (
-        <div className="space-y-3">
-          {/* Newest first. The list arrives in creation order, which is the
-              order the numbering counts in, so the reverse happens here rather
-              than in the sort that produced the numbers. */}
-          {[...submissions]
-            .reverse()
-            .slice(0, PREVIEW_COUNT)
-            .map((submission) => (
-              <Link
-                key={submission.id}
-                to="/me/submissions/$submissionId"
-                params={{ submissionId: submission.id }}
-                className="block rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/40"
-              >
-                {showTrack ? (
-                  <>
-                    <p className="font-semibold">{submission.trackName}</p>
-                    {showCompetition ? (
-                      <p className="text-sm text-muted-foreground">{submission.competitionName}</p>
-                    ) : null}
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      Submission {submission.number}
-                    </p>
-                  </>
-                ) : (
-                  <p className="font-semibold">Submission {submission.number}</p>
-                )}
-              </Link>
-            ))}
-        </div>
+        <SubmissionTable
+          // Newest first. The list arrives in creation order, which is the
+          // order the numbering counts in.
+          submissions={[...submissions].reverse().slice(0, PREVIEW_COUNT)}
+          outcomes={outcomes}
+          outcomesLoading={outcomesLoading}
+          showCompetition={showCompetition}
+          showTrack={showTrack}
+          // The panel is the card. The table sits flush inside it.
+          className="rounded-none border-0 [&_a]:px-5 [&>div:first-child]:px-5"
+        />
       )}
-    </PreviewPanel>
+    </Panel>
   );
 }

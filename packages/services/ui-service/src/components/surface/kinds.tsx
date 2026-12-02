@@ -71,7 +71,7 @@ export function Note({
         "[&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:before:content-none [&_code]:after:content-none",
         // A table wider than the rail scrolls inside the note, where it
         // would otherwise push through the side of the page.
-        "[&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap",
+        "[&_table]:block [&_table]:max-w-full [&_table]:text-sm [&_table]:overflow-x-auto [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap",
       )}
     >
       <Markdown remarkPlugins={[remarkGfm]}>{note.body}</Markdown>

@@ -26,9 +26,9 @@ const NO_REPORTS: GateReport[] = [];
 function MeIndexPage() {
   const { signedIn, loading, userId, enrolments, submissions, reports, stats } = useMeOverview();
   const { competition, oneTrack } = useSingleEntity();
-  // Only the one-track panel shows a result, so the outcomes query is skipped
-  // otherwise.
-  const { data: outcomes } = useUserSubmissionOutcomes(oneTrack ? userId : undefined);
+  // The submissions table shows each one's result, and so does the one-track
+  // panel.
+  const { data: outcomes, isLoading: outcomesLoading } = useUserSubmissionOutcomes(userId);
   const ready = signedIn && !loading;
 
   const sole = oneTrack ? enrolments[0] : undefined;
@@ -97,6 +97,8 @@ function MeIndexPage() {
             )}
             <SubmissionsPanel
               submissions={submissions}
+              outcomes={outcomes}
+              outcomesLoading={outcomesLoading || !outcomes}
               showTrack={!oneTrack}
               showCompetition={!competition}
             />
