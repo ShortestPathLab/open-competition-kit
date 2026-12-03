@@ -47,7 +47,7 @@ export function EnrolledConfirmation({
         />
       </PanelBody>
 
-      <div className="border-t border-border px-5 py-4 empty:hidden">
+      <div className="border-t border-border px-inset py-4 empty:hidden">
         <NicknameEditor trackId={track.id} bare />
       </div>
 
@@ -66,14 +66,9 @@ export function EnrolledConfirmation({
         </Button>
         <Button
           variant="outline"
-          render={
-            <Link
-              to="/competitions/$id/tracks/$trackId"
-              params={{ id: competitionId, trackId: track.id }}
-            />
-          }
+          render={<Link to="/me/enrolments/$trackId" params={{ trackId: track.id }} />}
         >
-          Open track
+          Open enrolment
         </Button>
       </PanelFooter>
     </>

@@ -311,6 +311,30 @@ code {
   --banner-veil: linear-gradient(to bottom, var(--banner-fade-join) 0%, var(--card) 100%);
 }
 
+/*
+ * Spacing. Every gap that separates one block of a page from another comes
+ * from these, as `px-gutter`, `p-inset`, `gap-cards`, `space-y-section` and so
+ * on. Spacing inside a component (between a label and its value, an icon and
+ * its text) stays on the ordinary scale.
+ *
+ * Declared outside `inline`, so each is a real custom property and the larger
+ * steps can be worked out from the smaller ones. Change `--spacing-cards` and
+ * the sections follow it.
+ */
+@theme {
+  /* Between cards, and between columns of cards. */
+  --spacing-cards: 0.75rem;
+  /* Between headed sections of a page: twice the space between two cards, so
+     a heading reads as belonging to what is below it. */
+  --spacing-section: calc(var(--spacing-cards) * 2);
+  /* From a card's edge to what is inside it. A table, a list row, a header
+     strip and a footer all start their content this far in. */
+  --spacing-inset: 1.25rem;
+  /* From the edge of the page to its content, and from the bottom of the
+     header band to the first card below it. */
+  --spacing-gutter: 1.5rem;
+}
+
 @theme inline {
   --font-sans: "Inter Variable", sans-serif;
   --font-mono:

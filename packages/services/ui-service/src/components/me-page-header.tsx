@@ -11,7 +11,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { Fragment, type ReactNode } from "react";
 
-/** One step between "Your competitions" and the page you are on. */
+/** One step between "You" and the page you are on. */
 export type MeCrumb = {
   label: string;
   section: "enrolments" | "submissions" | "settings";
@@ -52,8 +52,8 @@ interface MePageHeaderProps {
  *
  * The same construction as `CompetitionPageHeader`, one level up: the area is
  * named in the breadcrumb and the title belongs to the page. The band used to
- * live in the `/me` layout, which meant every page under it opened with "Your
- * competitions" and only then got around to saying which page you were on.
+ * live in the `/me` layout, which meant every page under it opened with the
+ * area's name and only then got around to saying which page you were on.
  */
 export function MePageHeader({
   title,
@@ -80,7 +80,7 @@ export function MePageHeader({
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
-              <BreadcrumbLink render={<Link to="/me" />}>Your competitions</BreadcrumbLink>
+              <BreadcrumbLink render={<Link to="/me" />}>You</BreadcrumbLink>
             </BreadcrumbItem>
             {trail.map((step) => (
               <Fragment key={step.section}>

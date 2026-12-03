@@ -31,7 +31,7 @@ export const Route = createFileRoute("/dashboard/$competitionId/settings/")({
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-6 px-5 py-3">
+    <div className="flex items-baseline justify-between gap-6 px-inset py-3">
       <span className="text-sm text-muted-foreground">{label}</span>
       <span className="text-right text-sm font-medium text-foreground">{value}</span>
     </div>
@@ -81,7 +81,7 @@ function SettingsPage() {
           {isError ? (
             <QueryFailure error={error} />
           ) : (
-            <Empty className="rounded-2xl border border-dashed border-border">
+            <Empty className="rounded-xl border border-border bg-card">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <SearchX />
@@ -108,8 +108,8 @@ function SettingsPage() {
         description="Manage competition settings."
       />
 
-      <PageBody className="flex flex-col gap-10">
-        <section className="flex flex-col gap-4">
+      <PageBody className="flex flex-col gap-section">
+        <section className="flex flex-col gap-cards">
           <SectionHeader
             title="Settings"
             description="Edit competition details and package settings."
@@ -190,7 +190,7 @@ function SettingsPage() {
           <RestartPrompt open={asking} onDismiss={() => setAsking(false)} />
         </section>
 
-        <section className="flex flex-col gap-4">
+        <section className="flex flex-col gap-cards">
           <SectionHeader
             title="Competition configuration"
             description="Add tracks and leaderboards in the configuration file."
@@ -267,7 +267,7 @@ function SettingsPage() {
                 Packages used by this competition.
               </span>
             </PanelHeader>
-            <div className="flex flex-wrap gap-2 p-5">
+            <div className="flex flex-wrap gap-2 p-inset">
               {config.packages.length ? (
                 config.packages.map((pkg) => (
                   <code

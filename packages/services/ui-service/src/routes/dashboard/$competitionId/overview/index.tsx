@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { surface } from "@open-competition-kit/sdk/surface";
-import { ArrowUpRight, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { ActivityChart, ScoreDistributionChart } from "@/components/dashboard/charts";
 import { bestScores } from "@/lib/dashboard-charts";
@@ -53,7 +53,7 @@ function AdminOverviewPage() {
         meta={<ActivityStats totals={activity?.totals} />}
       />
 
-      <PageBody className="flex flex-col gap-8">
+      <PageBody className="flex flex-col gap-section">
         {/* One notice for the whole page rather than an empty state in each
             section. When the activity read fails, every section below it is
             empty for the same reason, and saying so four times says it worse. */}
@@ -71,12 +71,12 @@ function AdminOverviewPage() {
         {/* Two questions the stat strip above cannot answer, because both are
             about shape rather than totals: when the work is arriving, and
             whether the scoring separates anybody. */}
-        <div className={cn("grid gap-4", scored && "lg:grid-cols-2")}>
+        <div className={cn("grid gap-cards", scored && "lg:grid-cols-2")}>
           <ActivityChart rows={rows} loading={isLoading} />
           {scored ? <ScoreDistributionChart rows={rows} loading={isLoading} /> : null}
         </div>
 
-        <section className="flex flex-col gap-4">
+        <section className="flex flex-col gap-cards">
           <SectionHeader
             title="Latest submissions"
             description={
@@ -85,12 +85,14 @@ function AdminOverviewPage() {
             actions={
               rows.length > RECENT ? (
                 <Button
-                  variant="outline"
+                  variant="link"
+                  className="h-auto px-0"
                   render={
                     <Link to="/dashboard/$competitionId/submissions" params={{ competitionId }} />
                   }
                 >
-                  See all
+                  All submissions
+                  <ArrowRight />
                 </Button>
               ) : undefined
             }
@@ -103,18 +105,19 @@ function AdminOverviewPage() {
           />
         </section>
 
-        <section className="flex flex-col gap-4">
+        <section className="flex flex-col gap-cards">
           <SectionHeader
             title="Participants"
             actions={
               <Button
-                variant="outline"
+                variant="link"
+                className="h-auto px-0"
                 render={
                   <Link to="/dashboard/$competitionId/participants" params={{ competitionId }} />
                 }
               >
-                <Users className="size-4" />
                 All participants
+                <ArrowRight />
               </Button>
             }
           />

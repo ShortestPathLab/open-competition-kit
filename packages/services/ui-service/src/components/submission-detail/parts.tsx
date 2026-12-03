@@ -147,7 +147,7 @@ export function LogConsole({ lines }: { lines: string[] }) {
         <div
           key={index}
           className={cn(
-            "grid grid-cols-[2.5rem_1fr] gap-3 px-4",
+            "grid grid-cols-[2.5rem_1fr] gap-3 px-inset",
             /error|exception|traceback/i.test(line) && "bg-destructive/20",
           )}
         >
@@ -163,11 +163,11 @@ export function LogConsole({ lines }: { lines: string[] }) {
 export function RawDisclosure({ label, value }: { label: string; value: unknown }) {
   return (
     <details className="group border-t border-border">
-      <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3 text-sm font-medium text-muted-foreground hover:text-foreground">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-inset py-3 text-sm font-medium text-muted-foreground hover:text-foreground">
         <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" />
         {label}
       </summary>
-      <pre className="overflow-x-auto px-5 pb-4 font-mono text-xs text-muted-foreground">
+      <pre className="overflow-x-auto px-inset pb-4 font-mono text-xs text-muted-foreground">
         {prettyJson(value)}
       </pre>
     </details>

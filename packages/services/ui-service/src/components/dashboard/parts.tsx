@@ -143,7 +143,7 @@ export function QueryFailure({ error }: { error: unknown }) {
         : "No error details available.";
 
   return (
-    <Empty className="rounded-2xl border border-dashed border-destructive/40">
+    <Empty className="rounded-xl border border-destructive/40 bg-card">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <AlertTriangle className="text-destructive" />
@@ -164,7 +164,7 @@ export function ListHeader({ columns, children }: { columns: string; children: R
     <div
       className={cn(
         columns,
-        "border-b border-border bg-muted px-4 py-2.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase",
+        "border-b border-border bg-panel-footer px-inset py-2.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase",
       )}
     >
       {children}

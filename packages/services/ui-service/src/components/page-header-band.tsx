@@ -83,15 +83,17 @@ export function PageHeaderBand({
         className,
       )}
     >
-      <div className={cn("", children ? "pb-0" : "pb-6")}>
-        {breadcrumb ? <div className="mx-auto max-w-7xl px-6 pt-6">{breadcrumb}</div> : null}
+      <div className={cn("", children ? "pb-0" : "pb-gutter")}>
+        {breadcrumb ? (
+          <div className="mx-auto max-w-7xl px-gutter pt-gutter">{breadcrumb}</div>
+        ) : null}
         {nav ? (
-          <div className="mx-auto max-w-7xl px-6 min-h-max pt-4 pb-0 sm:pb-2">{nav}</div>
+          <div className="mx-auto max-w-7xl px-gutter min-h-max pt-4 pb-0 sm:pb-2">{nav}</div>
         ) : null}
         <div
           className={cn(
-            "mx-auto max-w-7xl px-6 flex flex-wrap md:flex-nowrap items-start justify-between gap-4",
-            breadcrumb || nav ? "mt-4" : "pt-6",
+            "mx-auto max-w-7xl px-gutter flex flex-wrap md:flex-nowrap items-start justify-between gap-4",
+            breadcrumb || nav ? "mt-4" : "pt-gutter",
           )}
         >
           <div className="flex min-w-0 items-start gap-4 sm:gap-5">
@@ -111,9 +113,9 @@ export function PageHeaderBand({
             <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>
           ) : null}
         </div>
-        {meta ? <div className="mt-5">{meta}</div> : null}
+        {meta ? <div className="mt-4">{meta}</div> : null}
       </div>
-      {children ? <div className="mx-auto max-w-7xl px-6 pt-4">{children}</div> : null}
+      {children ? <div className="mx-auto max-w-7xl px-gutter pt-4">{children}</div> : null}
     </div>
   );
 }
@@ -131,13 +133,17 @@ export function HeaderStats({ className, ...props }: React.ComponentProps<typeof
   return (
     <StatStrip
       surface={false}
-      className={cn("mx-auto max-w-7xl px-6 gap-2", className)}
+      className={cn("mx-auto max-w-7xl px-gutter gap-cards", className)}
       {...props}
     />
   );
 }
 
-/** The content region under a header band. */
+/**
+ * The content region under a header band. Its padding is the gutter, the same
+ * as the band's bottom padding, so the band's edge sits halfway between the
+ * last thing in the band and the first card below it.
+ */
 export function PageBody({ className, ...props }: React.ComponentProps<"main">) {
-  return <main className={cn("mx-auto max-w-7xl px-6 py-8", className)} {...props} />;
+  return <main className={cn("mx-auto max-w-7xl p-gutter", className)} {...props} />;
 }

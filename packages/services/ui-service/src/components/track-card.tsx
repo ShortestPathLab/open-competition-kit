@@ -63,7 +63,7 @@ export function TrackCard({
 
   return (
     <Panel className={cn("flex flex-col", className)}>
-      <div className="flex flex-1 flex-col gap-5 p-5">
+      <div className="flex-1 p-inset">
         <div className="flex items-start gap-4">
           <TrackIcon
             competitionId={competitionId}
@@ -96,26 +96,34 @@ export function TrackCard({
             </p>
           </div>
         </div>
+      </div>
 
-        {hasFacts ? (
-          <div className="mt-auto flex flex-wrap gap-x-8 gap-y-3 border-t border-border pt-4">
-            {reports?.length ? <WindowStatus reports={reports} /> : null}
-            {!showEnrolment && submissions === undefined ? null : (
-              <LabelledCell label="You">
-                {submissions === undefined ? (
-                  <StatusMark tone="unknown">Not entered</StatusMark>
-                ) : (
+      {/* Edge to edge, like the footer below it, so the card reads as three
+          bands rather than a box with a rule drawn inside it. */}
+      {hasFacts ? (
+        <div className="flex flex-wrap gap-x-8 gap-y-4 border-t border-border px-inset py-4">
+          {reports?.length ? <WindowStatus reports={reports} /> : null}
+          {!showEnrolment && submissions === undefined ? null : (
+            <LabelledCell label="You">
+              {submissions === undefined ? (
+                <StatusMark tone="unknown">Not entered</StatusMark>
+              ) : (
+                <Link
+                  to="/me/enrolments/$trackId"
+                  params={{ trackId: id }}
+                  className="hover:text-primary"
+                >
                   <StatusMark tone="success">
                     {submissions === 0
                       ? "Entered"
                       : `${submissions} submission${submissions === 1 ? "" : "s"}`}
                   </StatusMark>
-                )}
-              </LabelledCell>
-            )}
-          </div>
-        ) : null}
-      </div>
+                </Link>
+              )}
+            </LabelledCell>
+          )}
+        </div>
+      ) : null}
 
       <PanelFooter>
         {action}

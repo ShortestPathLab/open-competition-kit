@@ -42,7 +42,7 @@ function CompetitionEnrolPage() {
             : "Check the track below, then confirm."
         }
       />
-      <PageBody className="space-y-6">
+      <PageBody className="space-y-cards">
         <Panel>
           <PanelHeader className="flex-col items-start gap-1">
             <PanelTitle>Choose a track</PanelTitle>

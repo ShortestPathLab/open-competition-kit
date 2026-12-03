@@ -49,6 +49,8 @@ export type UserSubmissionSummary = SubmissionSummary & {
 
 export type EnrolmentSummary = {
   id: string;
+  /** When the reader enrolled, as an ISO instant. */
+  enrolledAt: string;
   track: TrackSummary;
   competition: CompetitionSummary;
   submissions: SubmissionSummary[];

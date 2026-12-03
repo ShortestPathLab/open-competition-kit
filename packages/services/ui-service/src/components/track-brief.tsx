@@ -49,18 +49,18 @@ export function TrackBrief({
     // Keyed by the track, so choosing another one folds it shut again.
     <Accordion key={track.id}>
       <AccordionItem value="brief">
-        <AccordionTrigger className="items-center px-5 py-3.5 hover:no-underline">
+        <AccordionTrigger className="items-center px-inset py-3.5 hover:no-underline">
           <span>
             {label.charAt(0) + label.slice(1).toLowerCase()}
             <span className="ml-2 font-normal text-muted-foreground">{track.name}</span>
           </span>
         </AccordionTrigger>
-        <AccordionContent className="border-t border-border px-5 pt-4 pb-5">
+        <AccordionContent className="border-t border-border p-inset">
           {sections.length === 1 ? (
             <Prose markdown={sections[0]!.markdown} />
           ) : (
             <Tabs defaultValue={sections[0]!.id}>
-              <TabsList>
+              <TabsList variant="line" className="w-full">
                 {sections.map((section) => (
                   <TabsTrigger key={section.id} value={section.id}>
                     {section.label}

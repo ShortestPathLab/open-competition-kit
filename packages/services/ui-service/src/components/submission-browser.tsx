@@ -148,7 +148,7 @@ function SubmissionRow({
       params={{ submissionId: submission.id }}
       className={cn(
         showTrack ? ROW_COLUMNS : ROW_COLUMNS_NO_TRACK,
-        "px-4 py-3 transition-colors hover:bg-muted",
+        "px-inset py-3 transition-colors hover:bg-muted",
       )}
     >
       <span className="min-w-0">
@@ -196,6 +196,7 @@ export function SubmissionTable({
   outcomesLoading = false,
   showCompetition,
   showTrack,
+  nested = false,
   className,
 }: {
   submissions: SubmissionBrowserItem[];
@@ -203,14 +204,28 @@ export function SubmissionTable({
   outcomesLoading?: boolean;
   showCompetition: boolean;
   showTrack: boolean;
+  /**
+   * Inside a card, under its header. The table then sits flush with the card's
+   * edges, and its heading row takes the card's fill: the card's own header
+   * already separates it from what is above. Standing alone, the heading row
+   * takes the footer fill, so it reads as the top of a card.
+   */
+  nested?: boolean;
   className?: string;
 }) {
   return (
-    <div className={cn("overflow-hidden rounded-xl border border-border bg-card", className)}>
+    <div
+      className={cn(
+        "overflow-hidden bg-card",
+        !nested && "rounded-xl border border-border",
+        className,
+      )}
+    >
       <div
         className={cn(
           showTrack ? ROW_COLUMNS : ROW_COLUMNS_NO_TRACK,
-          "border-b border-border bg-muted px-4 py-2.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase",
+          "border-b border-border px-inset py-2.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase",
+          nested ? "bg-card" : "bg-panel-footer",
         )}
       >
         <span>Submission</span>

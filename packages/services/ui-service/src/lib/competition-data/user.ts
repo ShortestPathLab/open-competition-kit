@@ -24,6 +24,7 @@ export async function listUserEnrolments(userId: string): Promise<EnrolmentSumma
     return [
       {
         id: enrolment.id,
+        enrolledAt: new Date(enrolment.createdAt).toISOString(),
         track,
         competition,
         // `submissions.list` answers in creation order, so position in this

@@ -33,7 +33,7 @@ function LoadingRows() {
 
 function NoTracks() {
   return (
-    <Empty className="rounded-2xl border border-dashed border-border">
+    <Empty className="rounded-xl border border-border bg-card">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <Layers3 />
@@ -47,7 +47,7 @@ function NoTracks() {
 
 function NoMatches() {
   return (
-    <Empty className="rounded-2xl border border-dashed border-border">
+    <Empty className="rounded-xl border border-border bg-card">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <SearchX />
@@ -68,7 +68,7 @@ export function TrackSections({
   isSignedIn,
 }: TrackSectionsProps) {
   const body = isLoading ? (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-cards md:grid-cols-2 xl:grid-cols-3">
       <LoadingRows />
     </div>
   ) : trackCount === 0 ? (
@@ -77,12 +77,12 @@ export function TrackSections({
     <NoMatches />
   ) : (
     sections.map((section) => (
-      <section key={section.key} className="flex flex-col gap-3">
+      <section key={section.key} className="flex flex-col gap-cards">
         <h2 className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           {section.label}
           <span className="tracking-normal tabular-nums">{section.rows.length}</span>
         </h2>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-cards md:grid-cols-2 xl:grid-cols-3">
           {section.rows.map(({ track, phase, submissions }) => (
             <TrackCard
               key={track.id}
@@ -110,5 +110,5 @@ export function TrackSections({
     ))
   );
 
-  return <div className="mt-6 flex flex-col gap-6">{body}</div>;
+  return <div className="mt-cards flex flex-col gap-section">{body}</div>;
 }

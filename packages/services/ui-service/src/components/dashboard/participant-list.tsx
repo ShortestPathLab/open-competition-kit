@@ -20,7 +20,7 @@ function ParticipantRowLink({
     <Link
       to="/dashboard/$competitionId/participants/$user"
       params={{ competitionId, user: participant.user }}
-      className={cn(ROW_COLUMNS, "px-4 py-3 transition-colors hover:bg-muted")}
+      className={cn(ROW_COLUMNS, "px-inset py-3 transition-colors hover:bg-muted")}
     >
       <span className="min-w-0">
         <span className="block truncate text-sm font-medium">{participant.userName}</span>

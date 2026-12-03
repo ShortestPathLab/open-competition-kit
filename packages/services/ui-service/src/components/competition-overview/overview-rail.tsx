@@ -11,7 +11,7 @@ type OverviewRailProps = Pick<
   | "isSignedIn"
   | "userName"
   | "enrolledTrackIds"
-  | "mySubmissionCount"
+  | "mySubmissionsByTrack"
   | "myLoading"
 > & { competitionId: string };
 
@@ -29,11 +29,11 @@ export function OverviewRail({
   isSignedIn,
   userName,
   enrolledTrackIds,
-  mySubmissionCount,
+  mySubmissionsByTrack,
   myLoading,
 }: OverviewRailProps) {
   return (
-    <aside className="space-y-5 lg:sticky lg:top-6 lg:self-start">
+    <aside className="space-y-cards lg:sticky lg:top-gutter lg:self-start">
       <DeadlinePanel tracks={tracksWithReports} />
 
       <StandingsPanel
@@ -47,9 +47,9 @@ export function OverviewRail({
         isSignedIn={isSignedIn}
         isLoading={myLoading}
         name={userName}
+        tracks={tracksWithReports}
         enrolledTrackIds={enrolledTrackIds}
-        soleTrackId={tracksWithReports.length === 1 ? tracksWithReports[0]!.id : undefined}
-        submissionCount={mySubmissionCount}
+        submissionsByTrack={mySubmissionsByTrack}
         standings={standings}
       />
     </aside>

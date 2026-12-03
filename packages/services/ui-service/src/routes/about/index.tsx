@@ -23,7 +23,7 @@ function AboutPage() {
   return (
     <div className="min-h-screen">
       <PageHeaderBand title={`About ${appName}`} />
-      <main className="mx-auto max-w-7xl px-6 py-8">
+      <main className="mx-auto max-w-7xl p-gutter">
         <div className="max-w-3xl space-y-5 text-base leading-relaxed text-muted-foreground">
           <p>
             {config?.description ||

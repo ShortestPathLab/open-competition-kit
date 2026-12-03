@@ -63,7 +63,7 @@ function SubmissionRowLink({
     <Link
       to="/dashboard/$competitionId/submissions/$submissionId"
       params={{ competitionId, submissionId: row.id }}
-      className={cn(ROW_COLUMNS, "px-4 py-3 transition-colors hover:bg-muted")}
+      className={cn(ROW_COLUMNS, "px-inset py-3 transition-colors hover:bg-muted")}
     >
       <span className="min-w-0">
         {/* The competitor leads. An organiser scanning this list is looking for a

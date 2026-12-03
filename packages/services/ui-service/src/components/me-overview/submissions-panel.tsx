@@ -47,8 +47,7 @@ export function SubmissionsPanel({
           outcomesLoading={outcomesLoading}
           showCompetition={showCompetition}
           showTrack={showTrack}
-          // The panel is the card. The table sits flush inside it.
-          className="rounded-none border-0 [&_a]:px-5 [&>div:first-child]:px-5"
+          nested
         />
       )}
       <PanelFooter>

@@ -33,8 +33,8 @@ function CompetitionOverviewPage() {
       />
 
       <PageBody>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)] lg:gap-8">
-          <div className="space-y-8">
+        <div className="grid grid-cols-1 gap-cards lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
+          <div className="space-y-section">
             <TracksSection competitionId={id} tracks={competition.tracks} />
 
             <LeaderboardPreview competitionId={id} leaderboards={leaderboards} />

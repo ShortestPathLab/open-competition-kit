@@ -46,7 +46,7 @@ const LIGHT = {
   foreground: "oklch(0.1858 0.0294 271.15)",
   card: "oklch(1 0 0)",
   primary: "oklch(0.5106 0.2301 276.97)",
-  muted: "oklch(0.9671 0.007 268.55)",
+  panelFooter: "oklch(0.988 0.003 270)",
   border: "oklch(0.931 0.0113 269.55)",
 };
 
@@ -54,7 +54,7 @@ const DARK = {
   foreground: "oklch(0.9646 0.0096 273.36)",
   card: "oklch(0.1986 0.014 275.62)",
   primary: "oklch(0.6801 0.1583 276.93)",
-  muted: "oklch(0.2334 0.016 273.56)",
+  panelFooter: "oklch(0.222 0.015 274.5)",
   border: "oklch(1 0 0 / 9%)",
 };
 
@@ -69,9 +69,9 @@ const palette = (fallback: typeof LIGHT) => ({
   accentColor: `var(--primary, ${fallback.primary})`,
   backgroundColor: `var(--card, ${fallback.card})`,
   borderColor: `var(--border, ${fallback.border})`,
-  chromeBackgroundColor: `var(--muted, ${fallback.muted})`,
+  chromeBackgroundColor: `var(--panel-footer, ${fallback.panelFooter})`,
   foregroundColor: `var(--foreground, ${fallback.foreground})`,
-  headerBackgroundColor: `var(--muted, ${fallback.muted})`,
+  headerBackgroundColor: `var(--panel-footer, ${fallback.panelFooter})`,
   headerTextColor: `var(--foreground, ${fallback.foreground})`,
   rowBorder: { color: `var(--border, ${fallback.border})` },
 });

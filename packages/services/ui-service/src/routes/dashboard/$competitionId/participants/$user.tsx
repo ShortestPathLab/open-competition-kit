@@ -40,7 +40,7 @@ function ParticipantDetailPage() {
           {isError ? (
             <QueryFailure error={error} />
           ) : (
-            <Empty className="rounded-2xl border border-dashed border-border">
+            <Empty className="rounded-xl border border-border bg-card">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <SearchX />
@@ -109,7 +109,7 @@ function ParticipantDetailPage() {
         }
       />
 
-      <PageBody className="flex flex-col gap-6">
+      <PageBody className="flex flex-col gap-cards">
         {soleTrack ? null : (
           <Panel>
             <PanelHeader>
@@ -123,7 +123,7 @@ function ParticipantDetailPage() {
                 {participant.tracks.map((track) => (
                   <div
                     key={track.id}
-                    className="flex items-baseline justify-between gap-4 px-5 py-3"
+                    className="flex items-baseline justify-between gap-4 px-inset py-3"
                   >
                     <span className="text-sm font-medium">{track.name}</span>
                     <span className="text-sm text-muted-foreground">

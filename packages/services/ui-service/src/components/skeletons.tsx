@@ -39,16 +39,16 @@ export function PageSkeleton({
       <PageBody>
         <div
           className={cn(
-            "grid grid-cols-1 gap-6",
-            rail && "lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)] lg:gap-8",
+            "grid grid-cols-1 gap-cards",
+            rail && "lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]",
           )}
         >
-          <div className="space-y-6">
+          <div className="space-y-cards">
             <Skeleton className="h-40 w-full rounded-xl" />
             <Skeleton className="h-64 w-full rounded-xl" />
           </div>
           {rail ? (
-            <div className="space-y-6">
+            <div className="space-y-cards">
               <Skeleton className="h-44 w-full rounded-xl" />
               <Skeleton className="h-44 w-full rounded-xl" />
             </div>

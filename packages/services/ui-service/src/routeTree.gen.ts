@@ -20,14 +20,15 @@ import { Route as CompetitionsIndexRouteImport } from './routes/competitions/ind
 import { Route as AboutIndexRouteImport } from './routes/about/index'
 import { Route as MeVerifyRouteImport } from './routes/me/verify'
 import { Route as MeSettingsRouteImport } from './routes/me/settings'
-import { Route as MeEnrolmentsRouteImport } from './routes/me/enrolments'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as DashboardCompetitionIdRouteRouteImport } from './routes/dashboard/$competitionId/route'
 import { Route as CompetitionsIdRouteRouteImport } from './routes/competitions/$id/route'
 import { Route as MeSubmissionsIndexRouteImport } from './routes/me/submissions/index'
+import { Route as MeEnrolmentsIndexRouteImport } from './routes/me/enrolments/index'
 import { Route as CompetitionsIdIndexRouteImport } from './routes/competitions/$id/index'
 import { Route as SignInCompleteMethodRouteImport } from './routes/sign-in/complete/$method'
 import { Route as MeSubmissionsSubmissionIdRouteImport } from './routes/me/submissions/$submissionId'
+import { Route as MeEnrolmentsTrackIdRouteImport } from './routes/me/enrolments/$trackId'
 import { Route as CompetitionsIdRulesRouteImport } from './routes/competitions/$id/rules'
 import { Route as CompetitionsIdEnrolRouteImport } from './routes/competitions/$id/enrol'
 import { Route as ApiFilesUploadRouteImport } from './routes/api/files/upload'
@@ -104,11 +105,6 @@ const MeSettingsRoute = MeSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => MeRouteRoute,
 } as any)
-const MeEnrolmentsRoute = MeEnrolmentsRouteImport.update({
-  id: '/enrolments',
-  path: '/enrolments',
-  getParentRoute: () => MeRouteRoute,
-} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
@@ -130,6 +126,11 @@ const MeSubmissionsIndexRoute = MeSubmissionsIndexRouteImport.update({
   path: '/submissions/',
   getParentRoute: () => MeRouteRoute,
 } as any)
+const MeEnrolmentsIndexRoute = MeEnrolmentsIndexRouteImport.update({
+  id: '/enrolments/',
+  path: '/enrolments/',
+  getParentRoute: () => MeRouteRoute,
+} as any)
 const CompetitionsIdIndexRoute = CompetitionsIdIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -146,6 +147,11 @@ const MeSubmissionsSubmissionIdRoute =
     path: '/submissions/$submissionId',
     getParentRoute: () => MeRouteRoute,
   } as any)
+const MeEnrolmentsTrackIdRoute = MeEnrolmentsTrackIdRouteImport.update({
+  id: '/enrolments/$trackId',
+  path: '/enrolments/$trackId',
+  getParentRoute: () => MeRouteRoute,
+} as any)
 const CompetitionsIdRulesRoute = CompetitionsIdRulesRouteImport.update({
   id: '/rules',
   path: '/rules',
@@ -267,7 +273,6 @@ export interface FileRoutesByFullPath {
   '/competitions/$id': typeof CompetitionsIdRouteRouteWithChildren
   '/dashboard/$competitionId': typeof DashboardCompetitionIdRouteRouteWithChildren
   '/api/health': typeof ApiHealthRoute
-  '/me/enrolments': typeof MeEnrolmentsRoute
   '/me/settings': typeof MeSettingsRoute
   '/me/verify': typeof MeVerifyRoute
   '/about/': typeof AboutIndexRoute
@@ -283,9 +288,11 @@ export interface FileRoutesByFullPath {
   '/api/files/upload': typeof ApiFilesUploadRoute
   '/competitions/$id/enrol': typeof CompetitionsIdEnrolRoute
   '/competitions/$id/rules': typeof CompetitionsIdRulesRoute
+  '/me/enrolments/$trackId': typeof MeEnrolmentsTrackIdRoute
   '/me/submissions/$submissionId': typeof MeSubmissionsSubmissionIdRoute
   '/sign-in/complete/$method': typeof SignInCompleteMethodRoute
   '/competitions/$id/': typeof CompetitionsIdIndexRoute
+  '/me/enrolments/': typeof MeEnrolmentsIndexRoute
   '/me/submissions/': typeof MeSubmissionsIndexRoute
   '/competitions/$id/leaderboards/$leaderboardId': typeof CompetitionsIdLeaderboardsLeaderboardIdRoute
   '/competitions/$id/submissions/new': typeof CompetitionsIdSubmissionsNewRoute
@@ -305,7 +312,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard/$competitionId': typeof DashboardCompetitionIdRouteRouteWithChildren
   '/api/health': typeof ApiHealthRoute
-  '/me/enrolments': typeof MeEnrolmentsRoute
   '/me/settings': typeof MeSettingsRoute
   '/me/verify': typeof MeVerifyRoute
   '/about': typeof AboutIndexRoute
@@ -321,9 +327,11 @@ export interface FileRoutesByTo {
   '/api/files/upload': typeof ApiFilesUploadRoute
   '/competitions/$id/enrol': typeof CompetitionsIdEnrolRoute
   '/competitions/$id/rules': typeof CompetitionsIdRulesRoute
+  '/me/enrolments/$trackId': typeof MeEnrolmentsTrackIdRoute
   '/me/submissions/$submissionId': typeof MeSubmissionsSubmissionIdRoute
   '/sign-in/complete/$method': typeof SignInCompleteMethodRoute
   '/competitions/$id': typeof CompetitionsIdIndexRoute
+  '/me/enrolments': typeof MeEnrolmentsIndexRoute
   '/me/submissions': typeof MeSubmissionsIndexRoute
   '/competitions/$id/leaderboards/$leaderboardId': typeof CompetitionsIdLeaderboardsLeaderboardIdRoute
   '/competitions/$id/submissions/new': typeof CompetitionsIdSubmissionsNewRoute
@@ -347,7 +355,6 @@ export interface FileRoutesById {
   '/competitions/$id': typeof CompetitionsIdRouteRouteWithChildren
   '/dashboard/$competitionId': typeof DashboardCompetitionIdRouteRouteWithChildren
   '/api/health': typeof ApiHealthRoute
-  '/me/enrolments': typeof MeEnrolmentsRoute
   '/me/settings': typeof MeSettingsRoute
   '/me/verify': typeof MeVerifyRoute
   '/about/': typeof AboutIndexRoute
@@ -363,9 +370,11 @@ export interface FileRoutesById {
   '/api/files/upload': typeof ApiFilesUploadRoute
   '/competitions/$id/enrol': typeof CompetitionsIdEnrolRoute
   '/competitions/$id/rules': typeof CompetitionsIdRulesRoute
+  '/me/enrolments/$trackId': typeof MeEnrolmentsTrackIdRoute
   '/me/submissions/$submissionId': typeof MeSubmissionsSubmissionIdRoute
   '/sign-in/complete/$method': typeof SignInCompleteMethodRoute
   '/competitions/$id/': typeof CompetitionsIdIndexRoute
+  '/me/enrolments/': typeof MeEnrolmentsIndexRoute
   '/me/submissions/': typeof MeSubmissionsIndexRoute
   '/competitions/$id/leaderboards/$leaderboardId': typeof CompetitionsIdLeaderboardsLeaderboardIdRoute
   '/competitions/$id/submissions/new': typeof CompetitionsIdSubmissionsNewRoute
@@ -390,7 +399,6 @@ export interface FileRouteTypes {
     | '/competitions/$id'
     | '/dashboard/$competitionId'
     | '/api/health'
-    | '/me/enrolments'
     | '/me/settings'
     | '/me/verify'
     | '/about/'
@@ -406,9 +414,11 @@ export interface FileRouteTypes {
     | '/api/files/upload'
     | '/competitions/$id/enrol'
     | '/competitions/$id/rules'
+    | '/me/enrolments/$trackId'
     | '/me/submissions/$submissionId'
     | '/sign-in/complete/$method'
     | '/competitions/$id/'
+    | '/me/enrolments/'
     | '/me/submissions/'
     | '/competitions/$id/leaderboards/$leaderboardId'
     | '/competitions/$id/submissions/new'
@@ -428,7 +438,6 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard/$competitionId'
     | '/api/health'
-    | '/me/enrolments'
     | '/me/settings'
     | '/me/verify'
     | '/about'
@@ -444,9 +453,11 @@ export interface FileRouteTypes {
     | '/api/files/upload'
     | '/competitions/$id/enrol'
     | '/competitions/$id/rules'
+    | '/me/enrolments/$trackId'
     | '/me/submissions/$submissionId'
     | '/sign-in/complete/$method'
     | '/competitions/$id'
+    | '/me/enrolments'
     | '/me/submissions'
     | '/competitions/$id/leaderboards/$leaderboardId'
     | '/competitions/$id/submissions/new'
@@ -469,7 +480,6 @@ export interface FileRouteTypes {
     | '/competitions/$id'
     | '/dashboard/$competitionId'
     | '/api/health'
-    | '/me/enrolments'
     | '/me/settings'
     | '/me/verify'
     | '/about/'
@@ -485,9 +495,11 @@ export interface FileRouteTypes {
     | '/api/files/upload'
     | '/competitions/$id/enrol'
     | '/competitions/$id/rules'
+    | '/me/enrolments/$trackId'
     | '/me/submissions/$submissionId'
     | '/sign-in/complete/$method'
     | '/competitions/$id/'
+    | '/me/enrolments/'
     | '/me/submissions/'
     | '/competitions/$id/leaderboards/$leaderboardId'
     | '/competitions/$id/submissions/new'
@@ -601,13 +613,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MeSettingsRouteImport
       parentRoute: typeof MeRouteRoute
     }
-    '/me/enrolments': {
-      id: '/me/enrolments'
-      path: '/enrolments'
-      fullPath: '/me/enrolments'
-      preLoaderRoute: typeof MeEnrolmentsRouteImport
-      parentRoute: typeof MeRouteRoute
-    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
@@ -636,6 +641,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MeSubmissionsIndexRouteImport
       parentRoute: typeof MeRouteRoute
     }
+    '/me/enrolments/': {
+      id: '/me/enrolments/'
+      path: '/enrolments'
+      fullPath: '/me/enrolments/'
+      preLoaderRoute: typeof MeEnrolmentsIndexRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
     '/competitions/$id/': {
       id: '/competitions/$id/'
       path: '/'
@@ -655,6 +667,13 @@ declare module '@tanstack/react-router' {
       path: '/submissions/$submissionId'
       fullPath: '/me/submissions/$submissionId'
       preLoaderRoute: typeof MeSubmissionsSubmissionIdRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
+    '/me/enrolments/$trackId': {
+      id: '/me/enrolments/$trackId'
+      path: '/enrolments/$trackId'
+      fullPath: '/me/enrolments/$trackId'
+      preLoaderRoute: typeof MeEnrolmentsTrackIdRouteImport
       parentRoute: typeof MeRouteRoute
     }
     '/competitions/$id/rules': {
@@ -848,20 +867,22 @@ const DashboardRouteRouteWithChildren = DashboardRouteRoute._addFileChildren(
 )
 
 interface MeRouteRouteChildren {
-  MeEnrolmentsRoute: typeof MeEnrolmentsRoute
   MeSettingsRoute: typeof MeSettingsRoute
   MeVerifyRoute: typeof MeVerifyRoute
   MeIndexRoute: typeof MeIndexRoute
+  MeEnrolmentsTrackIdRoute: typeof MeEnrolmentsTrackIdRoute
   MeSubmissionsSubmissionIdRoute: typeof MeSubmissionsSubmissionIdRoute
+  MeEnrolmentsIndexRoute: typeof MeEnrolmentsIndexRoute
   MeSubmissionsIndexRoute: typeof MeSubmissionsIndexRoute
 }
 
 const MeRouteRouteChildren: MeRouteRouteChildren = {
-  MeEnrolmentsRoute: MeEnrolmentsRoute,
   MeSettingsRoute: MeSettingsRoute,
   MeVerifyRoute: MeVerifyRoute,
   MeIndexRoute: MeIndexRoute,
+  MeEnrolmentsTrackIdRoute: MeEnrolmentsTrackIdRoute,
   MeSubmissionsSubmissionIdRoute: MeSubmissionsSubmissionIdRoute,
+  MeEnrolmentsIndexRoute: MeEnrolmentsIndexRoute,
   MeSubmissionsIndexRoute: MeSubmissionsIndexRoute,
 }
 

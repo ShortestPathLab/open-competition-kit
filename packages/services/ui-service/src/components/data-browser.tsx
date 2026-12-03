@@ -154,7 +154,7 @@ export function DataBrowser<T>({
       {isSessionLoading ? (
         <ListSkeleton aria-label="Loading your account details..." />
       ) : isSignedIn === false ? (
-        <Empty className="rounded-2xl border border-dashed border-border">
+        <Empty className="rounded-xl border border-border bg-card">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <Lock />
@@ -169,7 +169,7 @@ export function DataBrowser<T>({
       ) : isLoading ? (
         <ListSkeleton aria-label={loadingLabel} />
       ) : filteredItems.length === 0 ? (
-        <Empty className="rounded-2xl border border-dashed border-border">
+        <Empty className="rounded-xl border border-border bg-card">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               {items.length === 0 ? <ClipboardList /> : <SearchX />}

@@ -54,7 +54,7 @@ function TrackNickname({
 
   return (
     <div>
-      <div className="space-y-3 px-5 py-4">
+      <div className="space-y-3 px-inset py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             {named ? <p className="text-xs text-muted-foreground">{nickname.trackName}</p> : null}

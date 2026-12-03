@@ -1,15 +1,8 @@
 import { MePageHeader, type MeCrumb } from "@/components/me-page-header";
 import { PageBody } from "@/components/page-header-band";
 import { PageSkeleton } from "@/components/skeletons";
+import { SubmissionBody } from "@/components/submission-detail/body";
 import { SubmissionHeader } from "@/components/submission-detail/header";
-import { RunCard } from "@/components/submission-detail/parts";
-import {
-  LogsPanel,
-  OtherOutputsPanel,
-  ResultPanel,
-} from "@/components/submission-detail/result-panel";
-import { SubmittedPanel, TrackLinksPanel } from "@/components/submission-detail/submitted-panel";
-import { SurfaceSlot } from "@/components/surface-slot";
 import {
   Empty,
   EmptyDescription,
@@ -20,16 +13,15 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
-import { Inbox, Lock, SearchX } from "lucide-react";
+import { Lock, SearchX } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import sdk, { unsafe } from "@open-competition-kit/sdk";
-import { surface } from "@open-competition-kit/sdk/surface";
 import { authClient } from "@/lib/auth-client";
 import { authMiddleware } from "@/lib/auth-server";
 import { resolveId } from "@/lib/configure-user";
 import { ensureSubmissionVisible } from "@/lib/route-guards";
 import { useSubmissionDetail, type SubmissionJob } from "@/lib/submission-fn";
-import { readBody, readResult } from "@/lib/submission-readout";
+import { readResult } from "@/lib/submission-readout";
 import { queryClient } from "@/router";
 import { z } from "zod";
 
@@ -78,7 +70,7 @@ function DetailNotice({
     <>
       <MePageHeader title="Submission" crumb="Submission" trail={SUBMISSIONS_TRAIL} />
       <PageBody>
-        <Empty className="rounded-2xl border border-dashed border-border">
+        <Empty className="rounded-xl border border-border bg-card">
           <EmptyHeader>
             <EmptyMedia variant="icon">{icon}</EmptyMedia>
             <EmptyTitle>{title}</EmptyTitle>
@@ -153,7 +145,6 @@ function SubmissionDetailPage() {
   }
 
   const readout = readResult(selectedJob?.result ?? null);
-  const body = readBody(detail.body);
 
   return (
     <>
@@ -168,100 +159,16 @@ function SubmissionDetailPage() {
         rerunning={mutation.isPending}
       />
 
-      <PageBody className="space-y-6">
-        {/* With one run there is nothing to pick between, so the heading and
-            the strip of runs appear from the second run on. Run again in the
-            header is how a second one gets made. */}
-        {jobs.length === 1 ? null : (
-          <>
-            <div>
-              <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                Evaluation history
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Each run evaluates the same submission.
-                {jobs.length > 1 ? " Pick one to read its result and logs." : null}
-              </p>
-            </div>
-
-            {jobs.length === 0 ? (
-              <Empty className="rounded-xl border border-dashed border-border">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <Inbox />
-                  </EmptyMedia>
-                  <EmptyTitle>No runs yet</EmptyTitle>
-                  <EmptyDescription>
-                    This submission hasn't run yet.
-                    {detail.canRerun ? " Select Run again to start a run." : null}
-                  </EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            ) : (
-              <div
-                role="group"
-                aria-label="Runs for this submission"
-                className="flex gap-2.5 overflow-x-auto pb-1"
-              >
-                {jobs.map((job, index) => (
-                  <RunCard
-                    key={job.id}
-                    job={job}
-                    index={index}
-                    selected={job.id === selectedJob?.id}
-                    onSelect={() => setSelectedJobId(job.id)}
-                  />
-                ))}
-              </div>
-            )}
-          </>
-        )}
-
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
-          <div className="space-y-4">
-            {/* What a package says matters most about this submission, ahead of
-                its own run. A head-to-head track puts its matches here. */}
-            <SurfaceSlot
-              surface={surface.std.submissionMain}
-              subject={{ submission: detail.id }}
-              layout="inline"
-            />
-            <ResultPanel
-              job={selectedJob}
-              readout={readout}
-              runNumber={jobs.length > 1 ? selectedIndex + 1 : undefined}
-            />
-            <LogsPanel job={selectedJob} />
-
-            {/* Keyed by the run, so a package that keeps something per attempt (a
-                workflow, an artefact, a log elsewhere) points at this one rather
-                than at the submission behind all of them. */}
-            {selectedJob ? (
-              <>
-                <SurfaceSlot
-                  surface={surface.std.jobDetail}
-                  subject={{ job: selectedJob.id }}
-                  layout="inline"
-                />
-                <OtherOutputsPanel job={selectedJob} />
-              </>
-            ) : null}
-          </div>
-
-          <div className="space-y-4">
-            <SubmittedPanel body={body} raw={detail.body} />
-
-            {/* Under what they submitted, because that is what this is about:
-                where the contents actually came from, which the body alone cannot
-                say once a form field holds a ref or a file reference. */}
-            <SurfaceSlot
-              surface={surface.std.submissionDetail}
-              subject={{ submission: detail.id }}
-            />
-
-            <TrackLinksPanel competitionId={detail.competitionId} trackId={detail.trackId} />
-          </div>
-        </div>
+      <PageBody className="space-y-cards">
+        <SubmissionBody
+          submission={detail}
+          jobs={jobs}
+          selectedJob={selectedJob}
+          selectedIndex={selectedIndex}
+          readout={readout}
+          onSelectJob={setSelectedJobId}
+          noRunsHint={detail.canRerun ? "Select Run again to start a run." : undefined}
+        />
       </PageBody>
     </>
   );

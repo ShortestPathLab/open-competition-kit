@@ -5,12 +5,12 @@ import { LabelledCell, phaseOf, WindowStatus } from "@/components/submission-win
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { EnrolmentSummary } from "@/lib/competition-data";
 import type { SubmissionOutcome } from "@/lib/submission-fn";
 import type { GateReport } from "@open-competition-kit/sdk/gate";
 import { formatScore, readResult } from "@/lib/submission-readout";
-import { useMemo } from "react";
+import { useMemo, type ComponentProps } from "react";
 
 /** The newest result for a track, when the outcomes query has produced one. */
 export type EnrolmentResult = { label: string; value: number };
@@ -92,7 +92,57 @@ function groupByCompetition(enrolments: EnrolmentSummary[]): Group[] {
   return [...groups.values()];
 }
 
-/** What to do with an enrolment: submit to it, and open its track. */
+/**
+ * The button that makes a submission to an enrolled track, or says why it
+ * cannot. It stays when the track is not open rather than vanishing, which
+ * would leave a closed row looking broken.
+ */
+export function NewSubmissionButton({
+  enrolment,
+  reports,
+  size,
+  className,
+}: {
+  enrolment: EnrolmentSummary;
+  reports: readonly GateReport[];
+  size?: ComponentProps<typeof Button>["size"];
+  className?: string;
+}) {
+  const { track, competition } = enrolment;
+  const phase = phaseOf(reports, Date.now());
+
+  if (phase === "closed") {
+    return (
+      <Button variant="outline" size={size} className={className} disabled>
+        Closed
+      </Button>
+    );
+  }
+  if (phase === "upcoming") {
+    return (
+      <Button size={size} className={className} disabled>
+        Not open yet
+      </Button>
+    );
+  }
+  return (
+    <Button
+      size={size}
+      className={className}
+      render={
+        <Link
+          to="/competitions/$id/submissions/new"
+          params={{ id: competition.id }}
+          search={{ trackId: track.id }}
+        />
+      }
+    >
+      {enrolment.submissions.length === 0 ? "First submission" : "New submission"}
+    </Button>
+  );
+}
+
+/** What to do with an enrolment: submit to it, and open its own page. */
 export function EnrolmentActions({
   enrolment,
   reports,
@@ -100,43 +150,15 @@ export function EnrolmentActions({
   enrolment: EnrolmentSummary;
   reports: readonly GateReport[];
 }) {
-  const { track, competition } = enrolment;
-  const phase = phaseOf(reports, Date.now());
-
   return (
     <>
-      {phase === "closed" ? (
-        // The button stays and says why rather than vanishing, which would
-        // leave a closed row looking broken.
-        <Button variant="outline" disabled>
-          Closed
-        </Button>
-      ) : phase === "upcoming" ? (
-        <Button disabled>Not open yet</Button>
-      ) : (
-        <Button
-          render={
-            <Link
-              to="/competitions/$id/submissions/new"
-              params={{ id: competition.id }}
-              search={{ trackId: track.id }}
-            />
-          }
-        >
-          {enrolment.submissions.length === 0 ? "First submission" : "New submission"}
-        </Button>
-      )}
+      <NewSubmissionButton enrolment={enrolment} reports={reports} />
       <Button
         variant="outline"
-        render={
-          <Link
-            to="/competitions/$id/tracks/$trackId"
-            params={{ id: competition.id, trackId: track.id }}
-          />
-        }
+        render={<Link to="/me/enrolments/$trackId" params={{ trackId: enrolment.track.id }} />}
       >
-        Open track
-        <ArrowUpRight className="size-4" />
+        Open enrolment
+        <ArrowRight />
       </Button>
     </>
   );
@@ -154,12 +176,12 @@ export function EnrolmentRow({
   /** Off where the caller puts `EnrolmentActions` in a footer of its own. */
   actions?: boolean;
 }) {
-  const { track, competition } = enrolment;
+  const { track } = enrolment;
 
   return (
     <div
       className={cn(
-        "grid gap-4 px-5 py-4 sm:items-center",
+        "grid gap-4 px-inset py-4 sm:items-center",
         actions
           ? "sm:grid-cols-[minmax(0,1fr)_7rem_15rem_7rem_17rem]"
           : "sm:grid-cols-[minmax(0,1fr)_7rem_15rem_7rem]",
@@ -167,8 +189,8 @@ export function EnrolmentRow({
     >
       <div className="min-w-0">
         <Link
-          to="/competitions/$id/tracks/$trackId"
-          params={{ id: competition.id, trackId: track.id }}
+          to="/me/enrolments/$trackId"
+          params={{ trackId: track.id }}
           className="text-sm font-semibold hover:text-primary"
         >
           {track.name}
@@ -242,7 +264,7 @@ export function EnrolmentBrowser({
       noResultsTitle="No enrolments match your search"
       noResultsDescription="Try a different track or competition name."
       renderResults={(filtered) => (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-cards">
           {(searchable ? groupByCompetition(filtered) : groups).map((group) => (
             <Panel key={group.competition.id}>
               <PanelHeader className="flex-nowrap gap-3">

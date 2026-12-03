@@ -10,6 +10,12 @@ import { useTracksWithReports } from "./gate-fn";
 import { useCompetitionLeaderboards, useCompetitionStandings } from "./leaderboard-fn";
 import { useCompetitionSubmissions } from "./submission-fn";
 
+const countByTrack = (submissions: readonly { trackId: string }[]) => {
+  const counts: Record<string, number> = {};
+  for (const { trackId } of submissions) counts[trackId] = (counts[trackId] ?? 0) + 1;
+  return counts;
+};
+
 /** Stable identity, so an absent competition does not rebuild the query key. */
 const NO_TRACKS: TrackSummary[] = [];
 
@@ -52,7 +58,8 @@ export function useCompetitionOverview(id: string) {
     enrolledTrackIds: myEnrolments
       .filter((enrolment) => enrolment.competition.id === id)
       .map((enrolment) => enrolment.track.id),
-    mySubmissionCount: mySubmissions.length,
+    /** The reader's submissions in each track of this competition, by track id. */
+    mySubmissionsByTrack: countByTrack(mySubmissions),
     /**
      * The reader's own panel waits on the session before it waits on anything
      * else: until that lands there is no user to have submissions or enrolments,

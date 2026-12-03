@@ -97,7 +97,7 @@ function MeSettingsPage() {
         {isPending ? (
           <ListSkeleton aria-label="Loading your account details..." />
         ) : !user ? (
-          <Empty className="rounded-2xl border border-dashed border-border">
+          <Empty className="rounded-xl border border-border bg-card">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <Lock />
@@ -109,13 +109,13 @@ function MeSettingsPage() {
             </EmptyHeader>
           </Empty>
         ) : (
-          <section className="space-y-4">
+          <section className="flex flex-col gap-cards">
             <SectionHeader
               title="Account"
               description="How you appear to competition organisers."
             />
             {mayClaim ? <ClaimPrompt /> : null}
-            <div className="rounded-xl border border-border bg-card px-5">
+            <div className="rounded-xl border border-border bg-card px-inset">
               <Row label="Name" value={user.name || "-"} />
               <Row label="Email" value={user.email} />
               <Row

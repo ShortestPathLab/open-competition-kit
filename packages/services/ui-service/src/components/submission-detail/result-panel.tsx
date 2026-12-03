@@ -52,7 +52,7 @@ export function ResultPanel({
       ) : (
         <>
           {readout.meta.length > 0 ? (
-            <div className="flex flex-wrap gap-x-6 gap-y-1 px-5 pt-4">
+            <div className="flex flex-wrap gap-x-6 gap-y-1 px-inset pt-4">
               {readout.meta.map((entry) => (
                 <span key={entry.key} className="text-sm text-muted-foreground">
                   {entry.label}{" "}

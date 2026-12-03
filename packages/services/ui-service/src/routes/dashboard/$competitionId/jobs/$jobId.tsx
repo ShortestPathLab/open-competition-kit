@@ -51,7 +51,7 @@ function AdminJobPage() {
           {isError ? (
             <QueryFailure error={error} />
           ) : (
-            <Empty className="rounded-2xl border border-dashed border-border">
+            <Empty className="rounded-xl border border-border bg-card">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <SearchX />
@@ -103,7 +103,7 @@ function AdminJobPage() {
         }
       />
 
-      <PageBody className="space-y-4">
+      <PageBody className="space-y-cards">
         {match ? <SeatsPanel competitionId={competitionId} seats={detail.seats} /> : null}
 
         {detail.submission ? (
@@ -163,29 +163,29 @@ function SeatsPanel({
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border text-left text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              <th className="w-16 px-5 py-2.5 font-medium">Seat</th>
-              <th className="px-5 py-2.5 font-medium">Competitor</th>
+              <th className="w-16 px-inset py-2.5 font-medium">Seat</th>
+              <th className="px-inset py-2.5 font-medium">Competitor</th>
               {columns.map((column) => (
-                <th key={column} className="px-5 py-2.5 text-right font-medium">
+                <th key={column} className="px-inset py-2.5 text-right font-medium">
                   {titleOf(column)}
                 </th>
               ))}
-              <th className="px-5 py-2.5" />
+              <th className="px-inset py-2.5" />
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {seats.map((seat, index) => (
               <tr key={seat.position}>
-                <td className="px-5 py-3 text-muted-foreground tabular-nums">
+                <td className="px-inset py-3 text-muted-foreground tabular-nums">
                   {seat.position + 1}
                 </td>
-                <td className="px-5 py-3 font-medium">{seat.userName}</td>
+                <td className="px-inset py-3 font-medium">{seat.userName}</td>
                 {columns.map((column) => (
-                  <td key={column} className="px-5 py-3 text-right tabular-nums">
+                  <td key={column} className="px-inset py-3 text-right tabular-nums">
                     {cells[index]?.[column] ?? <span className="text-muted-foreground">None</span>}
                   </td>
                 ))}
-                <td className="px-5 py-3 text-right">
+                <td className="px-inset py-3 text-right">
                   <Link
                     className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
                     to="/dashboard/$competitionId/submissions/$submissionId"

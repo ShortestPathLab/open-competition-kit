@@ -111,7 +111,7 @@ function SettingSection({
 }) {
   return (
     <div>
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border bg-muted/40 px-5 py-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border bg-muted/40 px-inset py-2">
         <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           {title}
         </span>
@@ -130,7 +130,7 @@ function SettingSection({
           return (
             <div
               key={field.id}
-              className="grid gap-x-6 gap-y-2 px-5 py-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:items-start"
+              className="grid gap-x-6 gap-y-2 px-inset py-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:items-start"
             >
               <div className="min-w-0">
                 <label htmlFor={id} className="text-sm font-medium">
@@ -287,7 +287,7 @@ export function SettingsForm({
   return (
     <form
       key={generation}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-cards"
       onSubmit={(event) => {
         event.preventDefault();
         onSave(edits);
@@ -306,7 +306,7 @@ export function SettingsForm({
             </PanelHeader>
 
             {nodeIssue ? (
-              <div className="flex items-start gap-2 border-b border-border bg-destructive/8 px-5 py-3 text-sm">
+              <div className="flex items-start gap-2 border-b border-border bg-destructive/8 px-inset py-3 text-sm">
                 <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
                 <span>{nodeIssue}</span>
               </div>

@@ -36,7 +36,10 @@ export const region = <T extends string>(name: T) => `${stem}/${name}` as const;
  * reads.
  */
 export const std = {
-  /** The reader's own row in the competition rail, beside their submission count. */
+  /**
+   * The reader's own row in the competition rail, beside their submission count.
+   * The host shows one track at a time and names it in the subject.
+   */
   competitionYou: region("competition/you"),
   /** Under the competition's overview prose, for setup a competitor needs once. */
   competitionOverview: region("competition/overview"),
@@ -72,7 +75,8 @@ export const std = {
  * stable without being enumerated.
  */
 type Subjects = {
-  "competition/you": { competition: string };
+  /** With a track when the host asks about one track of the competition at a time. */
+  "competition/you": { competition: string; track?: string };
   "competition/overview": { competition: string };
   "track/detail": { competition: string; track: string };
   "enrolment/done": { competition: string; track: string; enrolment: string };

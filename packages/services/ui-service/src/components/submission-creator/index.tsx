@@ -38,8 +38,8 @@ export function SubmissionCreator({ competition, initialTrackId }: SubmissionCre
       {/* No heading of its own. The page above already says this is a new
           submission, and two titles saying the same thing in different words
           read as two different things. */}
-      <div className="space-y-6">
-        <div className="space-y-5">
+      <div className="space-y-cards">
+        <div className="space-y-cards">
           <TrackPicker
             tracks={tracks}
             trackId={trackId}

@@ -1,5 +1,3 @@
-import { YourSubmissionsCard } from "@/components/track-detail/your-submissions-card";
-import { EnrolmentCard } from "@/components/track-detail/enrolment-card";
 import { CompetitionPageHeader } from "@/components/competition-page-header";
 import { TrackIcon } from "@/components/entity-icon";
 import { MarkdownPanel } from "@/components/markdown-panel";
@@ -80,15 +78,10 @@ function TrackDetailsPage() {
           />
         }
       />
-      <PageBody className="space-y-6">
-        {/* Ahead of the rules: what a package set up for this track is part of
-            getting ready for it, and that comes before the reading. */}
-        <EnrolmentCard competitionId={competitionId} trackId={trackId} isEnrolled={isEnrolled} />
-
-        {isEnrolled ? (
-          <YourSubmissionsCard competitionId={competitionId} trackId={trackId} />
-        ) : null}
-
+      {/* The reader's own enrolment, with its status, nickname and
+          submissions, has a page of its own under /me. The header links to it,
+          so this page stays about the track. */}
+      <PageBody className="space-y-cards">
         <MarkdownPanel title="Rules" markdown={track.rules} fallback="No rules published." />
       </PageBody>
     </>

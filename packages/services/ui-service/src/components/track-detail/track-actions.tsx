@@ -67,9 +67,9 @@ export function TrackActions({
         size="lg"
         className="h-10 px-5"
         variant="outline"
-        render={<Link to="/competitions/$id/submissions" params={{ id: competitionId }} />}
+        render={<Link to="/me/enrolments/$trackId" params={{ trackId }} />}
       >
-        Your submissions
+        Your enrolment
       </Button>
     </>
   );

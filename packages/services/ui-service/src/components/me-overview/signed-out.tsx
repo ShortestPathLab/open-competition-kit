@@ -11,7 +11,7 @@ import { Lock } from "lucide-react";
 
 export function SignedOut() {
   return (
-    <Empty className="rounded-xl border border-dashed border-border">
+    <Empty className="rounded-xl border border-border bg-card">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <Lock />

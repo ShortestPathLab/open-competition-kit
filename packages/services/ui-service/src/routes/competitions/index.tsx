@@ -52,7 +52,7 @@ function CompetitionsPage() {
 
   return (
     <div className="min-h-screen">
-      <main className="mx-auto max-w-7xl px-6 py-8">
+      <main className="mx-auto max-w-7xl p-gutter">
         <PageHeader
           title="Competitions"
           description="Choose a competition, enrol in a track and submit your work."
@@ -67,7 +67,7 @@ function CompetitionsPage() {
           }
         />
         {competitions.length === 0 ? (
-          <Empty className="mt-8 rounded-2xl border border-dashed border-border">
+          <Empty className="mt-4 rounded-xl border border-border bg-card">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <Trophy />
@@ -77,7 +77,7 @@ function CompetitionsPage() {
             </EmptyHeader>
           </Empty>
         ) : filteredCompetitions.length === 0 ? (
-          <Empty className="mt-8 rounded-2xl border border-dashed border-border">
+          <Empty className="mt-4 rounded-xl border border-border bg-card">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <SearchX />
@@ -87,7 +87,7 @@ function CompetitionsPage() {
             </EmptyHeader>
           </Empty>
         ) : (
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-4 grid gap-cards sm:grid-cols-2 lg:grid-cols-3">
             {filteredCompetitions.map((comp) => (
               <CompetitionCard
                 key={comp.id}

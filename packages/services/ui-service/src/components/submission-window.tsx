@@ -127,10 +127,13 @@ export function LabelledCell({
  */
 export function WindowStatus({
   reports,
+  statusLabel = "Status",
   statusClassName,
   whenClassName,
 }: {
   reports: readonly GateReport[];
+  /** The first cell's label, for a place where "Status" would mean something else. */
+  statusLabel?: string;
   statusClassName?: string;
   whenClassName?: string;
 }) {
@@ -140,7 +143,7 @@ export function WindowStatus({
 
   return (
     <>
-      <LabelledCell label="Status" className={statusClassName}>
+      <LabelledCell label={statusLabel} className={statusClassName}>
         <StatusMark tone={PHASE_TONES[phase]} icon={PHASE_ICONS[phase]} pulse={phase === "closing"}>
           {labelFor(reports, phase)}
         </StatusMark>
@@ -166,8 +169,12 @@ export function WindowStatus({
   );
 }
 
-const STATE_TONES: Record<GateReport["state"], MarkTone> = {
-  ok: "success",
+/**
+ * Only a report that holds the competitor back gets a mark. One that lets them
+ * through is stating a rule, such as how often they may submit, and a tick
+ * beside a rule reads as an achievement.
+ */
+const STATE_TONES: Record<Exclude<GateReport["state"], "ok">, MarkTone> = {
   pending: "pending",
   blocked: "destructive",
 };
@@ -186,10 +193,14 @@ export function SubmissionWindowSummary({ reports }: { reports: readonly GateRep
   return (
     <dl className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card text-sm">
       {reports.map((report) => (
-        <div key={report.gate} className="flex items-center justify-between gap-4 px-4 py-3">
+        <div key={report.gate} className="flex items-center justify-between gap-4 px-inset py-3">
           <dt className="min-w-0 text-muted-foreground">{report.detail ?? report.label}</dt>
           <dd className="shrink-0">
-            <StatusMark tone={STATE_TONES[report.state]}>{report.label}</StatusMark>
+            {report.state === "ok" ? (
+              <span className="font-medium">{report.label}</span>
+            ) : (
+              <StatusMark tone={STATE_TONES[report.state]}>{report.label}</StatusMark>
+            )}
           </dd>
         </div>
       ))}

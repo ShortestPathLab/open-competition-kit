@@ -296,11 +296,18 @@ const forSubmission = async (submissionId: string): Promise<SurfaceItem[]> => {
   return [unratedNote(arena.qualify, own?.status)];
 };
 
-const forCompetitor = async (competition: string, user?: string): Promise<SurfaceItem[]> => {
+const forCompetitor = async (
+  competition: string,
+  user?: string,
+  /** The one track the host is showing, when it shows one at a time. */
+  only?: string,
+): Promise<SurfaceItem[]> => {
   if (!user) return [];
   const items: SurfaceItem[] = [];
 
-  const tracks = await arenaTracksOf(competition);
+  const tracks = (await arenaTracksOf(competition)).filter(
+    ({ track }) => only === undefined || track === only,
+  );
   for (const { track } of tracks) {
     const standings = await readStandings(track);
     if (!standings) continue;
@@ -411,7 +418,8 @@ export const content = surfaces({
   [surface.std.submissionDetail]: ({ subject }) => forSubmission(subject.submission),
   [surface.std.submissionStats]: ({ subject }) => statsForSubmission(subject.submission),
   [surface.std.submissionMain]: ({ subject }) => mainForSubmission(subject.submission),
-  [surface.std.competitionYou]: ({ subject, user }) => forCompetitor(subject.competition, user),
+  [surface.std.competitionYou]: ({ subject, user }) =>
+    forCompetitor(subject.competition, user, subject.track),
   [surface.std.dashboardOverview]: async ({ subject }) => {
     const items: SurfaceItem[] = [];
     const tracks = await arenaTracksOf(subject.competition);

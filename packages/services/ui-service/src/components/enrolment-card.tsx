@@ -46,7 +46,7 @@ export function EnrolmentCard({
   return (
     <Card className="rounded-lg py-0 bg-muted/30">
       <div className="flex flex-col lg:flex-row">
-        <div className="border-b border-border p-5 lg:border-r lg:border-b-0 flex-1">
+        <div className="border-b border-border p-inset lg:border-r lg:border-b-0 flex-1">
           <div className="flex items-center gap-2 text-sm font-medium text-foreground">
             {status.icon}
             <span>{status.label}</span>

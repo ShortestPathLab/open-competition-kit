@@ -42,7 +42,6 @@ export function TrackAction({
 
   return (
     <Button
-      variant="outline"
       render={
         <Link
           to="/competitions/$id/enrol"

@@ -38,7 +38,7 @@ function CompetitionRulesPage() {
         }
         tabs
       />
-      <PageBody className="space-y-6">
+      <PageBody className="space-y-cards">
         <Panel>
           <PanelHeader className="flex-col items-start gap-1">
             <PanelTitle>General rules</PanelTitle>
@@ -54,7 +54,7 @@ function CompetitionRulesPage() {
         </Panel>
 
         {tracksWithRules.length > 0 ? (
-          <div className="grid gap-6">
+          <div className="grid gap-cards">
             {tracksWithRules.map((track) => (
               <Panel key={track.id}>
                 <PanelHeader className="flex-col items-start gap-1">

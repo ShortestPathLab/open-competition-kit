@@ -94,7 +94,10 @@ export function FieldTemplate({
   );
 }
 
-/** An object's title, description and properties, as a fieldset. */
+/**
+ * An object's title, description and properties, as a fieldset. The form's root
+ * object is drawn as a card instead.
+ */
 export function ObjectFieldTemplate({
   title,
   description,
@@ -116,6 +119,64 @@ export function ObjectFieldTemplate({
   const {
     ButtonTemplates: { AddButton },
   } = registry.templates;
+
+  const fields = (
+    <FieldGroup>
+      {/* `FieldTemplate` hides a hidden property itself, so this can render
+          every one of them the same way. */}
+      {properties.map((element, index) => (
+        <React.Fragment key={index}>{element.content}</React.Fragment>
+      ))}
+      {canExpand(schema, uiSchema, formData) ? (
+        <div className="flex">
+          <AddButton
+            id={buttonId(fieldPathId, "add")}
+            className="rjsf-object-property-expand"
+            onClick={onAddProperty}
+            disabled={disabled || readonly}
+            uiSchema={uiSchema}
+            registry={registry}
+          />
+        </div>
+      ) : null}
+    </FieldGroup>
+  );
+
+  // The whole form is a card: its title in a header strip, the fields below,
+  // the way the host draws every other panel of information. The submit button
+  // is drawn after this, outside the card, so it stands on its own.
+  if (fieldPathId.path.length === 0) {
+    const heading = uiOptions.title || title;
+    return (
+      <div className="overflow-hidden rounded-xl border border-border bg-card text-card-foreground">
+        {heading || description ? (
+          <div className="flex flex-col gap-1 border-b border-border px-5 py-3.5">
+            {heading ? (
+              <div id={titleId(fieldPathId)} className="text-sm font-semibold">
+                {heading}
+              </div>
+            ) : null}
+            {description ? (
+              <DescriptionFieldTemplate
+                id={descriptionId(fieldPathId)}
+                description={description}
+                schema={schema}
+                uiSchema={uiSchema}
+                registry={registry}
+              />
+            ) : null}
+          </div>
+        ) : null}
+        <fieldset
+          aria-labelledby={heading ? titleId(fieldPathId) : undefined}
+          aria-describedby={description ? descriptionId(fieldPathId) : undefined}
+          className="p-5"
+        >
+          {fields}
+        </fieldset>
+      </div>
+    );
+  }
 
   return (
     <FieldSet>
@@ -139,25 +200,7 @@ export function ObjectFieldTemplate({
           registry={registry}
         />
       ) : null}
-      <FieldGroup>
-        {/* `FieldTemplate` hides a hidden property itself, so this can render
-            every one of them the same way. */}
-        {properties.map((element, index) => (
-          <React.Fragment key={index}>{element.content}</React.Fragment>
-        ))}
-        {canExpand(schema, uiSchema, formData) ? (
-          <div className="flex">
-            <AddButton
-              id={buttonId(fieldPathId, "add")}
-              className="rjsf-object-property-expand"
-              onClick={onAddProperty}
-              disabled={disabled || readonly}
-              uiSchema={uiSchema}
-              registry={registry}
-            />
-          </div>
-        ) : null}
-      </FieldGroup>
+      {fields}
     </FieldSet>
   );
 }
@@ -254,7 +297,7 @@ export function SubmitButton(props: SubmitButtonProps) {
   }
 
   return (
-    <div className="mt-5 flex">
+    <div className="mt-6 flex">
       <Button type="submit" size="lg" className="h-10 px-5" {...submitButtonProps}>
         {submitText}
       </Button>

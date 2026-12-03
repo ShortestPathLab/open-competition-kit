@@ -33,17 +33,9 @@ function EnrolmentCard({
       <div className="mt-3 flex flex-wrap gap-2">
         <Button
           variant="outline"
-          render={
-            <Link
-              to="/competitions/$id/tracks/$trackId"
-              params={{
-                id: enrolment.competition.id,
-                trackId: enrolment.track.id,
-              }}
-            />
-          }
+          render={<Link to="/me/enrolments/$trackId" params={{ trackId: enrolment.track.id }} />}
         >
-          Open track
+          Open enrolment
         </Button>
         <Button
           variant="outline"
@@ -108,9 +100,9 @@ export function EnrolmentsPanel({
  * The reader's enrolment when the deployment has one track, so they can hold
  * at most one.
  *
- * This takes the place of both the preview panel and the Enrolments page, so it
- * uses the full row from that page, with gate status and latest result. It has
- * no See all link, since the row is the whole list.
+ * This takes the place of the preview panel, so it uses the full row from the
+ * Enrolments page, with gate status and latest result. It has no See all link,
+ * since the row is the whole list.
  */
 export function SoleEnrolmentPanel({
   enrolment,

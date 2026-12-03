@@ -22,7 +22,7 @@ export function PanelHeader({ className, ...props }: React.ComponentProps<"div">
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5",
+        "flex flex-wrap items-center justify-between gap-3 border-b border-border px-inset py-3.5",
         className,
       )}
       {...props}
@@ -39,7 +39,7 @@ export function PanelDescription({ className, ...props }: React.ComponentProps<"
 }
 
 export function PanelBody({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("p-5", className)} {...props} />;
+  return <div className={cn("p-inset", className)} {...props} />;
 }
 
 /**
@@ -54,7 +54,7 @@ export function PanelFooter({ className, ...props }: React.ComponentProps<"div">
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-2 border-t border-border bg-panel-footer px-5 py-3",
+        "flex flex-wrap items-center gap-2 border-t border-border bg-panel-footer px-inset py-3",
         className,
       )}
       {...props}

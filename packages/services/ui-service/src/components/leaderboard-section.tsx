@@ -1,3 +1,4 @@
+import { PageSection } from "@/components/section-header";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -11,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useLoadedLeaderboard, type LeaderboardSummary } from "@/lib/leaderboard-fn";
 import { useKitComponent } from "@/hooks/use-kit-component";
 import { TriangleAlert } from "lucide-react";
+import type { ReactNode } from "react";
 
 /**
  * One leaderboard: its heading, and its standings drawn by whichever package
@@ -19,7 +21,14 @@ import { TriangleAlert } from "lucide-react";
  * On its own so the leaderboards page and the competition's front page show
  * the same board the same way.
  */
-export function LeaderboardSection({ leaderboard }: { leaderboard: LeaderboardSummary }) {
+export function LeaderboardSection({
+  leaderboard,
+  action,
+}: {
+  leaderboard: LeaderboardSummary;
+  /** A link beside the heading, such as one to the other boards. */
+  action?: ReactNode;
+}) {
   const {
     data: def,
     isPending,
@@ -45,16 +54,14 @@ export function LeaderboardSection({ leaderboard }: { leaderboard: LeaderboardSu
   return (
     // `scroll-mt` clears the sticky tab bar, so a link to one board lands with
     // its heading in view rather than under the chrome.
-    <section id={leaderboard.id} aria-labelledby={headingId} className="scroll-mt-24">
-      <div className="mb-4">
-        <h2 id={headingId} className="text-lg font-semibold tracking-tight">
-          {leaderboard.name}
-        </h2>
-        {leaderboard.description ? (
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{leaderboard.description}</p>
-        ) : null}
-      </div>
-
+    <PageSection
+      id={leaderboard.id}
+      headingId={headingId}
+      className="scroll-mt-24"
+      title={leaderboard.name}
+      description={leaderboard.description}
+      actions={action}
+    >
       {/* No panel around the renderer. Each one draws its own surface: the
           grid is a bordered table, the podium a row of cards. Wrapping that in
           another card made a card inside a card. */}
@@ -65,7 +72,7 @@ export function LeaderboardSection({ leaderboard }: { leaderboard: LeaderboardSu
           aria-label={`Loading ${leaderboard.name}`}
         />
       ) : isError ? (
-        <Empty className="rounded-xl border border-dashed border-border">
+        <Empty className="rounded-xl border border-border bg-card">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <TriangleAlert />
@@ -86,7 +93,7 @@ export function LeaderboardSection({ leaderboard }: { leaderboard: LeaderboardSu
         // component query failed while the rows query was perfectly happy, and
         // the renderer's own "still loading" state is indistinguishable from
         // that.
-        <Empty className="rounded-xl border border-dashed border-border">
+        <Empty className="rounded-xl border border-border bg-card">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <TriangleAlert />
@@ -98,6 +105,6 @@ export function LeaderboardSection({ leaderboard }: { leaderboard: LeaderboardSu
       ) : (
         <Leaderboard def={def} />
       )}
-    </section>
+    </PageSection>
   );
 }

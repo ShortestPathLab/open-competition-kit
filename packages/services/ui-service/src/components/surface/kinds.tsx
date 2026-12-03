@@ -109,7 +109,7 @@ export function Note({
   }
 
   return (
-    <div className={cn("space-y-3 rounded-xl border p-4", NOTE_TONES[tone])}>
+    <div className={cn("space-y-3 rounded-xl border p-inset", NOTE_TONES[tone])}>
       {body}
       {actions}
     </div>
@@ -141,7 +141,7 @@ export function Fact({
   external?: boolean;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 px-4 py-3">
+    <div className="flex items-baseline justify-between gap-4 px-inset py-3">
       <dt className="shrink-0 text-sm text-muted-foreground">{label}</dt>
       <dd className="min-w-0 truncate text-right text-sm font-medium tabular-nums">
         {href ? (
@@ -231,7 +231,7 @@ export function Checklist({
   steps: Extract<SurfaceItem, { kind: "checklist" }>["steps"];
 }) {
   return (
-    <div className="rounded-xl border border-border p-4">
+    <div className="rounded-xl border border-border bg-card p-inset">
       {title ? <p className="mb-2.5 text-sm font-semibold">{title}</p> : null}
       <ul className="flex flex-col gap-2.5">
         {steps.map((step) => (

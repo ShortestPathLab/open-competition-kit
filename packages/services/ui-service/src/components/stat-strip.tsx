@@ -50,7 +50,7 @@ export function Stat({ label, value, tone, className }: StatProps) {
   return (
     <div
       className={cn(
-        "rounded-md px-5 py-4 backdrop-blur-md",
+        "rounded-lg px-inset py-4 backdrop-blur-md",
         tone ? TONE_SURFACES[tone] : "bg-accent",
         className,
       )}

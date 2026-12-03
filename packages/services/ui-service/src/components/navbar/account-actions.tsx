@@ -10,7 +10,7 @@ const nameOf = (user: SessionUser) => user.name ?? user.email;
 
 function ProfileAvatar({ user }: { user: SessionUser }) {
   return (
-    <Link to="/me" className="block">
+    <Link to="/me" aria-label="You" className="block">
       <div className="h-8 w-8 overflow-hidden rounded-full bg-muted">
         <Avatar name={nameOf(user)} width="100%" height="100%" />
       </div>

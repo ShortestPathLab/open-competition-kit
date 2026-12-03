@@ -42,7 +42,13 @@ async function usesGithubRef(track: string) {
  */
 export const content = surfaces({
   [surface.std.competitionYou]: async ({ user, subject }) => {
-    if (!user || !(await hasEnrolment(user, subject.competition))) return [];
+    if (!user) return [];
+    // One repository serves every track, so it shows under any track the
+    // competitor has entered, and under the competition when no track is named.
+    const entered = subject.track
+      ? await unsafe(kit.enrolments.isEnrolled(user, subject.track))
+      : await hasEnrolment(user, subject.competition);
+    if (!entered) return [];
 
     const { owner, repo, url } = await repositoryFor(user);
     // A rate limit or an outage costs the branch list, not the card. The renderer

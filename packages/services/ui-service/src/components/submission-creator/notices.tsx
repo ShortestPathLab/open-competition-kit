@@ -20,7 +20,7 @@ function Notice({
   children: ReactNode;
 }) {
   return (
-    <Empty className="rounded-2xl border border-dashed border-border">
+    <Empty className="rounded-xl border border-border bg-card">
       <EmptyHeader>
         <EmptyMedia variant="icon">{icon}</EmptyMedia>
         <EmptyTitle>{title}</EmptyTitle>

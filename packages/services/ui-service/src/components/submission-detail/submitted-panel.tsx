@@ -74,12 +74,15 @@ export function SubmittedPanel({
 export function TrackLinksPanel({
   competitionId,
   trackId,
+  showOwn = true,
 }: {
   competitionId: string;
   trackId: string;
+  /** Off for a reader who is not the one who submitted, such as an organiser. */
+  showOwn?: boolean;
 }) {
   const row =
-    "flex items-center justify-between gap-3 px-5 py-3 text-sm font-medium hover:bg-muted";
+    "flex items-center justify-between gap-3 px-inset py-3 text-sm font-medium hover:bg-muted";
 
   return (
     <Panel>
@@ -103,14 +106,16 @@ export function TrackLinksPanel({
           Leaderboards
           <ArrowUpRight className="size-4 text-muted-foreground" />
         </Link>
-        <Link
-          to="/competitions/$id/submissions"
-          params={{ id: competitionId }}
-          className={cn(row, "border-t border-border")}
-        >
-          Your submissions
-          <ArrowUpRight className="size-4 text-muted-foreground" />
-        </Link>
+        {showOwn ? (
+          <Link
+            to="/competitions/$id/submissions"
+            params={{ id: competitionId }}
+            className={cn(row, "border-t border-border")}
+          >
+            Your submissions
+            <ArrowUpRight className="size-4 text-muted-foreground" />
+          </Link>
+        ) : null}
       </div>
     </Panel>
   );

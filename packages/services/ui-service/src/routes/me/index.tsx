@@ -37,9 +37,9 @@ function MeIndexPage() {
     <>
       <MePageHeader
         // The area is named in the breadcrumb, so the title names the page, the
-        // way every section under it does. Titling this one "Your competitions"
-        // as well made the two lines say the same thing twice, and it left the
-        // breadcrumb stopping a step short of every sibling's.
+        // way every section under it does. Titling this one "You" as well made
+        // the two lines say the same thing twice, and it left the breadcrumb
+        // stopping a step short of every sibling's.
         title="Overview"
         description="Your competitions and tracks."
         actions={<BrowseCompetitionsButton />}
@@ -62,7 +62,7 @@ function MeIndexPage() {
         tabs
       />
 
-      <PageBody className="space-y-6">
+      <PageBody className="space-y-cards">
         {/* Above the two lists, and only for a signed-in reader: an account-wide
             note from a package is about the reader, and the lists below are only
             the parts of that the product happens to know about. */}
@@ -77,7 +77,7 @@ function MeIndexPage() {
         ) : (
           // Stacked in one-track mode: the full enrolment row needs the page's
           // width, and it would be squeezed into half of it beside submissions.
-          <div className={cn("grid gap-6", !oneTrack && "xl:grid-cols-2")}>
+          <div className={cn("grid gap-cards", !oneTrack && "xl:grid-cols-2")}>
             {oneTrack ? (
               <SoleEnrolmentPanel
                 enrolment={sole}

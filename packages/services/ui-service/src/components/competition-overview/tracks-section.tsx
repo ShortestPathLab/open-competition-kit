@@ -1,3 +1,4 @@
+import { PageSection } from "@/components/section-header";
 import { TrackCard } from "@/components/track-card";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -16,9 +17,10 @@ export function TracksSection({
   tracks: TrackSummary[];
 }) {
   return (
-    <section className="space-y-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-lg font-semibold tracking-tight">Tracks</h2>
+    <PageSection
+      title="Tracks"
+      description="Pick one to see its rules and standings."
+      actions={
         <Button
           variant="link"
           className="h-auto px-0"
@@ -27,10 +29,10 @@ export function TracksSection({
           All tracks
           <ArrowRight />
         </Button>
-      </div>
-      <p className="text-sm text-muted-foreground">Pick one to see its rules and standings.</p>
+      }
+    >
       {tracks.length > 0 ? (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-cards sm:grid-cols-2">
           {tracks.slice(0, PREVIEW_COUNT).map((track) => (
             <TrackCard
               key={track.id}
@@ -43,7 +45,7 @@ export function TracksSection({
           ))}
         </div>
       ) : (
-        <Empty className="rounded-xl border border-dashed border-border">
+        <Empty className="rounded-xl border border-border bg-card">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <Layers3 />
@@ -52,6 +54,6 @@ export function TracksSection({
           </EmptyHeader>
         </Empty>
       )}
-    </section>
+    </PageSection>
   );
 }

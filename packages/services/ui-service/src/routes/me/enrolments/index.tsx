@@ -8,21 +8,17 @@ import { MePageHeader } from "@/components/me-page-header";
 import { HeaderStats, PageBody } from "@/components/page-header-band";
 import { Stat } from "@/components/stat-strip";
 import { phaseOf } from "@/components/submission-window";
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { authClient } from "@/lib/auth-client";
-import { getCatalogue, useSingleEntity } from "@/lib/competition-fn";
+import { useSingleEntity } from "@/lib/competition-fn";
 import { useUserEnrolments } from "@/lib/enrolment-fn";
 import { useGateReports } from "@/lib/gate-fn";
 import { useUserSubmissionOutcomes } from "@/lib/submission-fn";
 
-export const Route = createFileRoute("/me/enrolments")({
-  // With one track in the deployment this list holds one row at most, and the
-  // overview shows that row in full. A bookmarked link lands there instead.
-  beforeLoad: async () => {
-    const catalogue = await getCatalogue();
-    if (catalogue.tracks === 1) throw redirect({ to: "/me", replace: true });
-  },
+// Kept with one track in the deployment as well: each row leads to that
+// enrolment's own page, which is where it is managed.
+export const Route = createFileRoute("/me/enrolments/")({
   component: MeEnrolmentsPage,
 });
 

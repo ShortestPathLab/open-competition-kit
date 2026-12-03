@@ -21,16 +21,20 @@ export function LeaderboardPreview({
   const first = leaderboards?.[0];
   if (!first) return null;
 
+  // Beside the board's heading, the way "All tracks" sits beside the tracks.
   return (
-    <div className="space-y-4">
-      <LeaderboardSection leaderboard={first} />
-      <Button
-        variant="outline"
-        render={<Link to="/competitions/$id/leaderboards" params={{ id: competitionId }} />}
-      >
-        {leaderboards.length > 1 ? "All leaderboards" : "Open leaderboard"}
-        <ArrowRight />
-      </Button>
-    </div>
+    <LeaderboardSection
+      leaderboard={first}
+      action={
+        <Button
+          variant="link"
+          className="h-auto shrink-0 px-0"
+          render={<Link to="/competitions/$id/leaderboards" params={{ id: competitionId }} />}
+        >
+          Show leaderboards
+          <ArrowRight />
+        </Button>
+      }
+    />
   );
 }

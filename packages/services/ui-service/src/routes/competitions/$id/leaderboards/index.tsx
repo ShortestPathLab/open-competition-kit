@@ -10,7 +10,11 @@ import {
 } from "@/components/ui/empty";
 import { createFileRoute, useLocation } from "@tanstack/react-router";
 import { LeaderboardSection } from "@/components/leaderboard-section";
-import { useCompetition, useCompetitionSubmissionCount } from "@/lib/competition-fn";
+import {
+  useCompetition,
+  useCompetitionEnrolmentCount,
+  useCompetitionSubmissionCount,
+} from "@/lib/competition-fn";
 import { Trophy } from "lucide-react";
 import { useEffect } from "react";
 import { getCompetitionLeaderboards } from "@/lib/leaderboard-fn";
@@ -72,6 +76,7 @@ function LeaderboardsPage() {
   const { leaderboards } = Route.useLoaderData();
   const { data: competition } = useCompetition(id);
   const { data: submissionCount } = useCompetitionSubmissionCount(id);
+  const { data: enrolmentCount } = useCompetitionEnrolmentCount(id);
   const { hash } = useLocation();
 
   useAnchoredSection(hash);
@@ -88,6 +93,7 @@ function LeaderboardsPage() {
         meta={
           <HeaderStats>
             <Stat label="Leaderboards" value={leaderboards.length} />
+            <Stat label="Enrolments" value={enrolmentCount} />
             <Stat label="Submissions" value={submissionCount} />
           </HeaderStats>
         }
@@ -95,7 +101,7 @@ function LeaderboardsPage() {
       />
       <PageBody>
         {!leaderboards.length ? (
-          <Empty className="rounded-2xl border border-dashed border-border">
+          <Empty className="rounded-xl border border-border bg-card">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <Trophy />
@@ -110,7 +116,7 @@ function LeaderboardsPage() {
           // Reading one against another used to cost a page load each, behind a
           // picker that presented them as alternatives. Stacked, comparing them
           // is scrolling.
-          <div className="space-y-14">
+          <div className="space-y-section">
             {leaderboards.map((leaderboard) => (
               <LeaderboardSection key={leaderboard.id} leaderboard={leaderboard} />
             ))}
