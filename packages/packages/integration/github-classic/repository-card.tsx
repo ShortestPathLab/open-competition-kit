@@ -67,9 +67,17 @@ const styles = {
     color: "var(--muted-foreground, #4c5468)",
     flexShrink: 0,
   },
+  // An outlined button the width of the card, like the host's own.
   link: {
-    color: "var(--primary, #4f46e5)",
+    display: "block",
+    padding: "0.4375rem 0.75rem",
+    border: "1px solid var(--border, #e5e8f0)",
+    borderRadius: "calc(var(--radius, 0.625rem) - 2px)",
+    background: "var(--card, #fff)",
+    color: "inherit",
+    fontSize: "0.875rem",
     fontWeight: 500,
+    textAlign: "center",
     textDecoration: "none",
   },
 } satisfies Record<string, React.CSSProperties>;

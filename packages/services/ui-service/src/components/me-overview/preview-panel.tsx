@@ -1,4 +1,4 @@
-import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/components/panel";
+import { Panel, PanelBody, PanelFooter, PanelHeader, PanelTitle } from "@/components/panel";
 import {
   Empty,
   EmptyDescription,
@@ -11,8 +11,8 @@ import type { ReactNode } from "react";
 /**
  * A panel showing the first few of something, with a way to the rest.
  *
- * Both halves of this page are the same object: a heading, an escape hatch to
- * the full list, and either a handful of rows or a reason there are none.
+ * A heading, either a handful of rows or a reason there are none, and a
+ * footer with the way to the full list.
  */
 export function PreviewPanel({
   title,
@@ -27,9 +27,9 @@ export function PreviewPanel({
     <Panel>
       <PanelHeader>
         <PanelTitle>{title}</PanelTitle>
-        {seeAll}
       </PanelHeader>
       <PanelBody>{children}</PanelBody>
+      <PanelFooter>{seeAll}</PanelFooter>
     </Panel>
   );
 }

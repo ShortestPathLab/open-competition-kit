@@ -6,7 +6,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/components/panel";
+import { Panel, PanelBody, PanelFooter, PanelHeader, PanelTitle } from "@/components/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { Link } from "@tanstack/react-router";
@@ -120,10 +120,10 @@ export function StandingsPanel({
               </div>
             ) : null}
           </div>
-          <div className="border-t border-border px-4 py-2.5">
+          <PanelFooter>
             <Button
-              variant="link"
-              className="h-auto px-0"
+              variant="outline"
+              className="w-full"
               render={
                 <Link
                   to="/competitions/$id/leaderboards"
@@ -137,7 +137,7 @@ export function StandingsPanel({
                 : "Full leaderboard"}
               <ArrowRight />
             </Button>
-          </div>
+          </PanelFooter>
         </>
       ) : (
         <PanelBody>

@@ -1,6 +1,8 @@
 import { LabelledCell, WindowStatus } from "@/components/submission-window";
+import { Panel, PanelFooter } from "@/components/panel";
 import { StatusMark } from "@/components/status-mark";
 import { TrackIcon } from "@/components/entity-icon";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Link } from "@tanstack/react-router";
 import type { GateReport } from "@open-competition-kit/sdk/gate";
@@ -16,7 +18,7 @@ interface TrackCardProps {
   icon?: string;
   /**
    * What the installed gates say about this track. Given a non-empty list, the
-   * card grows a column saying whether it is open and when that changes.
+   * card says whether it is open and when that changes.
    */
   reports?: readonly GateReport[];
   /**
@@ -25,16 +27,12 @@ interface TrackCardProps {
    */
   submissions?: number;
   /**
-   * Whether the enrolment column exists at all. Off, a card says nothing about
-   * the reader, which is right for a signed-out visitor and for the overview's
-   * grid. On, a track they have not entered says so, so the column lines up
-   * down the list instead of appearing only on some rows.
+   * Whether the card says anything about the reader. Off for a signed-out
+   * visitor. On, a track they have not entered says so, so every card has the
+   * same facts in the same places.
    */
   showEnrolment?: boolean;
-  /**
-   * The action for this row. Given, the card stops being one big link and only
-   * its title navigates, because a link inside a link is not a thing.
-   */
+  /** The step to take on this track, beside the link that opens it. */
   action?: ReactNode;
   /** Muted treatment for a track that has closed. */
   dim?: boolean;
@@ -42,12 +40,11 @@ interface TrackCardProps {
 }
 
 /**
- * A track, as a card in a grid or as a row in a list.
+ * A track, as a card: what it is, what state it is in, and what to do next.
  *
- * The plain form is the whole card a link, which is what the competition
- * overview shows four of. Passing reports, an enrolment, or an action turns it
- * into the list row the tracks page uses, where those extra columns are the
- * reason to be on that page at all.
+ * Three parts, top to bottom. The header names the track. The middle holds its
+ * facts, each under a small label. The footer holds the actions, so they are
+ * in the same place on every card whatever the card says above them.
  */
 export function TrackCard({
   id,
@@ -62,20 +59,25 @@ export function TrackCard({
   dim = false,
   className,
 }: TrackCardProps) {
-  const body = (
-    <>
-      <TrackIcon
-        competitionId={competitionId}
-        trackId={id}
-        icon={icon}
-        className={cn("size-14 rounded-lg", dim && "opacity-60")}
-      />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-3">
-          <h3
-            className={cn("text-base font-semibold tracking-tight", dim && "text-muted-foreground")}
-          >
-            {action ? (
+  const hasFacts = !!reports?.length || showEnrolment || submissions !== undefined;
+
+  return (
+    <Panel className={cn("flex flex-col", className)}>
+      <div className="flex flex-1 flex-col gap-5 p-5">
+        <div className="flex items-start gap-4">
+          <TrackIcon
+            competitionId={competitionId}
+            trackId={id}
+            icon={icon}
+            className={cn("size-12 shrink-0 rounded-lg", dim && "opacity-60")}
+          />
+          <div className="min-w-0 flex-1">
+            <h3
+              className={cn(
+                "text-base font-semibold tracking-tight",
+                dim && "text-muted-foreground",
+              )}
+            >
               <Link
                 to="/competitions/$id/tracks/$trackId"
                 params={{ id: competitionId, trackId: id }}
@@ -83,71 +85,53 @@ export function TrackCard({
               >
                 {name}
               </Link>
-            ) : (
-              name
-            )}
-          </h3>
-          {action ? null : (
-            <ArrowRight className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
-          )}
+            </h3>
+            <p
+              className={cn(
+                "mt-1 line-clamp-3 text-sm leading-relaxed text-muted-foreground",
+                dim && "text-muted-foreground/70",
+              )}
+            >
+              {description}
+            </p>
+          </div>
         </div>
-        <p
-          className={cn(
-            "mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground",
-            dim && "text-muted-foreground/70",
-          )}
-        >
-          {description}
-        </p>
+
+        {hasFacts ? (
+          <div className="mt-auto flex flex-wrap gap-x-8 gap-y-3 border-t border-border pt-4">
+            {reports?.length ? <WindowStatus reports={reports} /> : null}
+            {!showEnrolment && submissions === undefined ? null : (
+              <LabelledCell label="You">
+                {submissions === undefined ? (
+                  <StatusMark tone="unknown">Not entered</StatusMark>
+                ) : (
+                  <StatusMark tone="success">
+                    {submissions === 0
+                      ? "Entered"
+                      : `${submissions} submission${submissions === 1 ? "" : "s"}`}
+                  </StatusMark>
+                )}
+              </LabelledCell>
+            )}
+          </div>
+        ) : null}
       </div>
-      {reports?.length ? (
-        <WindowStatus
-          reports={reports}
-          statusClassName="sm:w-28 sm:shrink-0"
-          whenClassName="sm:w-60 sm:shrink-0"
-        />
-      ) : action ? (
-        // A list row with nothing to report still holds the two columns, so the
-        // ones after them sit where they do on every other row.
-        <div aria-hidden className="hidden sm:block sm:w-[calc(22rem+1rem)] sm:shrink-0" />
-      ) : null}
-      {!showEnrolment && submissions === undefined ? null : (
-        <LabelledCell label="You" className="sm:w-32 sm:shrink-0">
-          {submissions === undefined ? (
-            <StatusMark tone="unknown">Not entered</StatusMark>
-          ) : (
-            <StatusMark tone="success">
-              {submissions === 0
-                ? "Entered"
-                : `${submissions} submission${submissions === 1 ? "" : "s"}`}
-            </StatusMark>
-          )}
-        </LabelledCell>
-      )}
-      {/* A fixed width with the button at its right edge: the labels differ in
-          length, and a column sized by its button would push every column
-          before it to a different place on each row. */}
-      {action ? <div className="flex shrink-0 justify-end sm:w-36">{action}</div> : null}
-    </>
-  );
 
-  const shell = cn(
-    "flex flex-wrap gap-4 rounded-xl border border-border bg-card p-5 transition-colors sm:flex-nowrap sm:items-center",
-    className,
-  );
-
-  // A row that carries its own action cannot be a link, so only its title is
-  // one. Without an action the whole card stays clickable, which is what the
-  // competition overview's grid relies on.
-  if (action) return <div className={shell}>{body}</div>;
-
-  return (
-    <Link
-      to="/competitions/$id/tracks/$trackId"
-      params={{ id: competitionId, trackId: id }}
-      className={cn(shell, "group hover:border-ring")}
-    >
-      {body}
-    </Link>
+      <PanelFooter>
+        {action}
+        <Button
+          variant={action ? "ghost" : "outline"}
+          render={
+            <Link
+              to="/competitions/$id/tracks/$trackId"
+              params={{ id: competitionId, trackId: id }}
+            />
+          }
+        >
+          Open track
+          <ArrowRight />
+        </Button>
+      </PanelFooter>
+    </Panel>
   );
 }

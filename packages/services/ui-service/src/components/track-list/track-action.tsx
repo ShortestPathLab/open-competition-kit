@@ -20,21 +20,9 @@ export function TrackAction({
   phase: Phase;
   entered: boolean;
 }) {
-  if (phase === "closed" || phase === "upcoming") {
-    return (
-      <Button
-        variant="outline"
-        render={
-          <Link
-            to="/competitions/$id/tracks/$trackId"
-            params={{ id: competitionId, trackId: track.id }}
-          />
-        }
-      >
-        {phase === "closed" ? "View results" : "Read the brief"}
-      </Button>
-    );
-  }
+  // Nothing to do on a track that is not open. The card's own link to the
+  // track covers reading its brief or its results.
+  if (phase === "closed" || phase === "upcoming") return null;
 
   if (entered) {
     return (

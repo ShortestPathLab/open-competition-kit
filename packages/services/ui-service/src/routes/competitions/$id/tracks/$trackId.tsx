@@ -1,3 +1,4 @@
+import { YourSubmissionsCard } from "@/components/track-detail/your-submissions-card";
 import { EnrolmentCard } from "@/components/track-detail/enrolment-card";
 import { CompetitionPageHeader } from "@/components/competition-page-header";
 import { TrackIcon } from "@/components/entity-icon";
@@ -83,6 +84,10 @@ function TrackDetailsPage() {
         {/* Ahead of the rules: what a package set up for this track is part of
             getting ready for it, and that comes before the reading. */}
         <EnrolmentCard competitionId={competitionId} trackId={trackId} isEnrolled={isEnrolled} />
+
+        {isEnrolled ? (
+          <YourSubmissionsCard competitionId={competitionId} trackId={trackId} />
+        ) : null}
 
         <MarkdownPanel title="Rules" markdown={track.rules} fallback="No rules published." />
       </PageBody>

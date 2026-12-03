@@ -1,4 +1,4 @@
-import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/components/panel";
+import { Panel, PanelBody, PanelFooter, PanelHeader, PanelTitle } from "@/components/panel";
 import { SubmissionTable } from "@/components/submission-browser";
 import { Button } from "@/components/ui/button";
 import type { UserSubmissionSummary } from "@/lib/competition-data";
@@ -29,9 +29,6 @@ export function SubmissionsPanel({
     <Panel>
       <PanelHeader>
         <PanelTitle>Submissions</PanelTitle>
-        <Button variant="outline" render={<Link to="/me/submissions" />}>
-          See all
-        </Button>
       </PanelHeader>
       {submissions.length === 0 ? (
         <PanelBody>
@@ -54,6 +51,11 @@ export function SubmissionsPanel({
           className="rounded-none border-0 [&_a]:px-5 [&>div:first-child]:px-5"
         />
       )}
+      <PanelFooter>
+        <Button variant="outline" render={<Link to="/me/submissions" />}>
+          All submissions
+        </Button>
+      </PanelFooter>
     </Panel>
   );
 }

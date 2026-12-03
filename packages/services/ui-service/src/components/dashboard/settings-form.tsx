@@ -9,7 +9,7 @@ import {
   type SettingField,
   type SettingValue,
 } from "@/components/dashboard/setting-control";
-import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/components/panel";
+import { Panel, PanelBody, PanelFooter, PanelHeader, PanelTitle } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import type {
   ConfigEdit,
@@ -353,7 +353,7 @@ export function SettingsForm({
           <PanelHeader>
             <PanelTitle>Saved</PanelTitle>
           </PanelHeader>
-          <PanelBody className="flex flex-wrap items-center justify-between gap-3">
+          <PanelBody>
             <p className="flex items-start gap-2 text-sm text-muted-foreground">
               <Check className="mt-0.5 size-4 shrink-0 text-success" />
               <span>
@@ -361,11 +361,13 @@ export function SettingsForm({
                 applies when the service starts again.
               </span>
             </p>
+          </PanelBody>
+          <PanelFooter>
             <Button type="button" variant="outline" onClick={onRestart}>
               <RefreshCw />
               Restart
             </Button>
-          </PanelBody>
+          </PanelFooter>
         </Panel>
       ) : result?.accepted && result.yaml ? (
         <Panel>

@@ -1,3 +1,4 @@
+import { Panel, PanelBody, PanelFooter } from "@/components/panel";
 import { MePageHeader } from "@/components/me-page-header";
 import { PageBody } from "@/components/page-header-band";
 import { StatusMark } from "@/components/status-mark";
@@ -40,17 +41,17 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
  */
 function ClaimPrompt() {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-muted/40 px-4 py-3">
-      <div className="flex items-start gap-3">
+    <Panel>
+      <PanelBody className="flex items-start gap-3">
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
         <p className="text-sm text-muted-foreground">
           Your address is listed as an organiser. Confirm it is yours to open the dashboard.
         </p>
-      </div>
-      <Link to="/me/verify">
-        <Button>Confirm account</Button>
-      </Link>
-    </div>
+      </PanelBody>
+      <PanelFooter>
+        <Button render={<Link to="/me/verify" />}>Confirm account</Button>
+      </PanelFooter>
+    </Panel>
   );
 }
 
@@ -114,7 +115,7 @@ function MeSettingsPage() {
               description="How you appear to competition organisers."
             />
             {mayClaim ? <ClaimPrompt /> : null}
-            <div className="rounded-2xl border border-border px-4">
+            <div className="rounded-xl border border-border bg-card px-5">
               <Row label="Name" value={user.name || "-"} />
               <Row label="Email" value={user.email} />
               <Row

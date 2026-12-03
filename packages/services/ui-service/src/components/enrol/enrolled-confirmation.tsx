@@ -1,3 +1,4 @@
+import { PanelBody, PanelFooter } from "@/components/panel";
 import { NicknameEditor } from "@/components/nickname-editor";
 import { SurfaceSlot } from "@/components/surface-slot";
 import { Button } from "@/components/ui/button";
@@ -20,33 +21,37 @@ export function EnrolledConfirmation({
   enrolment: EnrolPage["enrolment"];
 }) {
   return (
-    <div className="space-y-5">
-      <div className="flex items-start gap-3 rounded-xl border border-success/30 bg-success/5 p-4">
-        <CircleCheck className="mt-0.5 size-5 shrink-0 text-success" />
-        <div>
-          <p className="text-sm font-semibold">You are entered in {track.name}</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {competitionName} will count your submissions to this track from now on.
-          </p>
+    <>
+      <PanelBody className="space-y-5">
+        <div className="flex items-start gap-3 rounded-xl border border-success/30 bg-success/5 p-4">
+          <CircleCheck className="mt-0.5 size-5 shrink-0 text-success" />
+          <div>
+            <p className="text-sm font-semibold">You are entered in {track.name}</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {competitionName} will count your submissions to this track from now on.
+            </p>
+          </div>
         </div>
-      </div>
 
-      {/* Whatever else enrolling set up. A package that created something on the
+        {/* Whatever else enrolling set up. A package that created something on the
           reader's behalf gets to say so here, while it is still the thing that
           just happened. */}
-      <SurfaceSlot
-        surface={surface.std.enrolmentDone}
-        subject={{
-          competition: competitionId,
-          track: track.id,
-          enrolment,
-        }}
-        layout="inline"
-      />
+        <SurfaceSlot
+          surface={surface.std.enrolmentDone}
+          subject={{
+            competition: competitionId,
+            track: track.id,
+            enrolment,
+          }}
+          layout="inline"
+        />
+      </PanelBody>
 
-      <NicknameEditor trackId={track.id} />
+      <div className="border-t border-border px-5 py-4 empty:hidden">
+        <NicknameEditor trackId={track.id} bare />
+      </div>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <PanelFooter>
         <Button
           render={
             <Link
@@ -70,7 +75,7 @@ export function EnrolledConfirmation({
         >
           Open track
         </Button>
-      </div>
-    </div>
+      </PanelFooter>
+    </>
   );
 }

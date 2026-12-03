@@ -2,7 +2,6 @@ import { DeadlinePanel } from "@/components/deadline-panel";
 import { StandingsPanel } from "@/components/standings-panel";
 import { YourCompetitionPanel } from "@/components/your-competition-panel";
 import type { CompetitionOverview } from "@/lib/competition-overview-fn";
-import { LeaderboardsPanel } from "./leaderboards-panel";
 
 type OverviewRailProps = Pick<
   CompetitionOverview,
@@ -14,11 +13,10 @@ type OverviewRailProps = Pick<
   | "enrolledTrackIds"
   | "mySubmissionCount"
   | "myLoading"
-  | "leaderboards"
 > & { competitionId: string };
 
 /**
- * Deadline, then standings, then you, then the leaderboards themselves.
+ * Deadline, then standings, then you.
  *
  * It runs from what is true of the competition to what is true of the reader,
  * and the deadline goes first because it is the only one that expires.
@@ -33,7 +31,6 @@ export function OverviewRail({
   enrolledTrackIds,
   mySubmissionCount,
   myLoading,
-  leaderboards,
 }: OverviewRailProps) {
   return (
     <aside className="space-y-5 lg:sticky lg:top-6 lg:self-start">
@@ -55,8 +52,6 @@ export function OverviewRail({
         submissionCount={mySubmissionCount}
         standings={standings}
       />
-
-      <LeaderboardsPanel competitionId={competitionId} leaderboards={leaderboards} />
     </aside>
   );
 }

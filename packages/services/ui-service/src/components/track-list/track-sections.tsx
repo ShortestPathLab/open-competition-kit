@@ -22,7 +22,7 @@ function LoadingRows() {
       {Array.from({ length: 4 }).map((_, index) => (
         <Skeleton
           key={index}
-          className="h-24 w-full rounded-xl"
+          className="h-56 w-full rounded-xl"
           role="status"
           aria-label="Loading"
         />
@@ -68,7 +68,9 @@ export function TrackSections({
   isSignedIn,
 }: TrackSectionsProps) {
   const body = isLoading ? (
-    <LoadingRows />
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <LoadingRows />
+    </div>
   ) : trackCount === 0 ? (
     <NoTracks />
   ) : sections.length === 0 ? (
@@ -80,28 +82,30 @@ export function TrackSections({
           {section.label}
           <span className="tracking-normal tabular-nums">{section.rows.length}</span>
         </h2>
-        {section.rows.map(({ track, phase, submissions }) => (
-          <TrackCard
-            key={track.id}
-            id={track.id}
-            competitionId={competitionId}
-            name={track.name}
-            description={track.description}
-            icon={track.icon}
-            reports={track.reports}
-            submissions={submissions}
-            showEnrolment={isSignedIn}
-            dim={phase === "closed"}
-            action={
-              <TrackAction
-                competitionId={competitionId}
-                track={track}
-                phase={phase}
-                entered={submissions !== undefined}
-              />
-            }
-          />
-        ))}
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {section.rows.map(({ track, phase, submissions }) => (
+            <TrackCard
+              key={track.id}
+              id={track.id}
+              competitionId={competitionId}
+              name={track.name}
+              description={track.description}
+              icon={track.icon}
+              reports={track.reports}
+              submissions={submissions}
+              showEnrolment={isSignedIn}
+              dim={phase === "closed"}
+              action={
+                <TrackAction
+                  competitionId={competitionId}
+                  track={track}
+                  phase={phase}
+                  entered={submissions !== undefined}
+                />
+              }
+            />
+          ))}
+        </div>
       </section>
     ))
   );

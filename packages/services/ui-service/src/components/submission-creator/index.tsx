@@ -5,7 +5,7 @@ import { surface } from "@open-competition-kit/sdk/surface";
 import { FormPanel } from "./form-panel";
 import { GateRefusals, NoTrackChosen, NoTracks } from "./notices";
 import { ReadinessCard } from "./readiness-card";
-import { RulesPanel } from "./rules-panel";
+import { TrackBrief } from "@/components/track-brief";
 import { TrackPicker } from "./track-picker";
 import { useSubmissionCreator } from "./use-submission-creator";
 
@@ -34,7 +34,7 @@ export function SubmissionCreator({ competition, initialTrackId }: SubmissionCre
   if (tracks.length === 0) return <NoTracks />;
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+    <div>
       {/* No heading of its own. The page above already says this is a new
           submission, and two titles saying the same thing in different words
           read as two different things. */}
@@ -47,6 +47,10 @@ export function SubmissionCreator({ competition, initialTrackId }: SubmissionCre
             selectedTrack={selectedTrack}
             reports={reports}
           />
+
+          {/* Folded shut: the reading is here for whoever wants it, and the
+              form is what the page is for. */}
+          <TrackBrief track={selectedTrack} />
 
           {!selectedTrack ? (
             <NoTrackChosen />
@@ -64,9 +68,8 @@ export function SubmissionCreator({ competition, initialTrackId }: SubmissionCre
                 />
               )}
 
-              {/* Above the form rather than beside it: how to prepare a
-                  submission is worth reading before filling one in, and the rail
-                  on the right belongs to the track's rules. */}
+              {/* Above the form: how to prepare a submission is worth reading
+                  before filling one in. */}
               <SurfaceSlot
                 surface={surface.std.submissionNew}
                 subject={{
@@ -85,8 +88,6 @@ export function SubmissionCreator({ competition, initialTrackId }: SubmissionCre
           )}
         </div>
       </div>
-
-      <RulesPanel track={selectedTrack} />
     </div>
   );
 }

@@ -2,13 +2,12 @@ import { SignInButton } from "@/components/sign-in-button";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
-  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/components/panel";
+import { Panel, PanelBody, PanelFooter, PanelHeader, PanelTitle } from "@/components/panel";
 import { ListSkeleton } from "@/components/skeletons";
 import { SurfaceSlot } from "@/components/surface-slot";
 import { Link } from "@tanstack/react-router";
@@ -74,9 +73,6 @@ export function YourCompetitionPanel({
             <EmptyTitle>Sign in to take part</EmptyTitle>
             <EmptyDescription>Sign in to see your submissions and ranking.</EmptyDescription>
           </EmptyHeader>
-          <EmptyContent>
-            <SignInButton />
-          </EmptyContent>
         </Empty>
       );
     }
@@ -113,50 +109,8 @@ export function YourCompetitionPanel({
           {standings ? <Box label="Best rank" value={rank ? `#${rank}` : "-"} /> : null}
         </div>
 
-        {entered > 0 ? (
-          <Button
-            size="lg"
-            className="h-10 w-full"
-            render={
-              <Link
-                to="/competitions/$id/submissions/new"
-                params={{ id: competitionId }}
-                search={{ trackId: enrolledTrackIds[0] }}
-              />
-            }
-          >
-            New submission
-            <Plus />
-          </Button>
-        ) : soleTrackId ? (
-          <Button
-            size="lg"
-            className="h-10 w-full"
-            render={
-              <Link
-                to="/competitions/$id/enrol"
-                params={{ id: competitionId }}
-                search={{ trackId: soleTrackId }}
-              />
-            }
-          >
-            Enrol
-            <ArrowRight />
-          </Button>
-        ) : (
-          <Button
-            size="lg"
-            className="h-10 w-full"
-            render={<Link to="/competitions/$id/tracks" params={{ id: competitionId }} />}
-          >
-            Enter a track
-            <ArrowRight />
-          </Button>
-        )}
-
-        {/* Under the action, not above it: whatever an integration has to say
-            here is about how the reader works on their entry, which only matters
-            once they have decided to make one. */}
+        {/* Whatever an integration has to say about how the reader works on
+            their entry. */}
         <SurfaceSlot
           surface={surface.std.competitionYou}
           subject={{ competition: competitionId }}
@@ -169,12 +123,62 @@ export function YourCompetitionPanel({
     );
   };
 
+  // The one step left to take, in the footer where every card keeps its
+  // actions.
+  const footer = () => {
+    if (isLoading) return null;
+    if (!isSignedIn) return <SignInButton className="w-full" />;
+    const entered = enrolledTrackIds.length;
+    return entered > 0 ? (
+      <Button
+        size="lg"
+        className="h-10 w-full"
+        render={
+          <Link
+            to="/competitions/$id/submissions/new"
+            params={{ id: competitionId }}
+            search={{ trackId: enrolledTrackIds[0] }}
+          />
+        }
+      >
+        New submission
+        <Plus />
+      </Button>
+    ) : soleTrackId ? (
+      <Button
+        size="lg"
+        className="h-10 w-full"
+        render={
+          <Link
+            to="/competitions/$id/enrol"
+            params={{ id: competitionId }}
+            search={{ trackId: soleTrackId }}
+          />
+        }
+      >
+        Enrol
+        <ArrowRight />
+      </Button>
+    ) : (
+      <Button
+        size="lg"
+        className="h-10 w-full"
+        render={<Link to="/competitions/$id/tracks" params={{ id: competitionId }} />}
+      >
+        Enter a track
+        <ArrowRight />
+      </Button>
+    );
+  };
+  const actions = footer();
+
   return (
     <Panel>
       <PanelHeader>
         <PanelTitle>Your competition</PanelTitle>
       </PanelHeader>
       <PanelBody>{body()}</PanelBody>
+      {actions ? <PanelFooter>{actions}</PanelFooter> : null}
     </Panel>
   );
 }

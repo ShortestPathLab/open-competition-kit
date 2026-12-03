@@ -1,5 +1,9 @@
-import { EnrolmentRow, type EnrolmentResult } from "@/components/enrolment-browser";
-import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/components/panel";
+import {
+  EnrolmentActions,
+  EnrolmentRow,
+  type EnrolmentResult,
+} from "@/components/enrolment-browser";
+import { Panel, PanelBody, PanelFooter, PanelHeader, PanelTitle } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import type { EnrolmentSummary } from "@/lib/competition-data";
 import type { GateReport } from "@open-competition-kit/sdk/gate";
@@ -126,7 +130,12 @@ export function SoleEnrolmentPanel({
         <PanelTitle>Enrolment</PanelTitle>
       </PanelHeader>
       {enrolment ? (
-        <EnrolmentRow enrolment={enrolment} reports={reports} result={result} />
+        <>
+          <EnrolmentRow enrolment={enrolment} reports={reports} result={result} actions={false} />
+          <PanelFooter>
+            <EnrolmentActions enrolment={enrolment} reports={reports} />
+          </PanelFooter>
+        </>
       ) : (
         <PanelBody>
           <PanelEmpty

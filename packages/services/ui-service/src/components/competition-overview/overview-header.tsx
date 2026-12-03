@@ -7,7 +7,7 @@ import type { CompetitionSummary } from "@/lib/competition-data";
 import { useIsAdmin } from "@/lib/use-admin";
 import { isDraft } from "@open-competition-kit/sdk/visibility";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, PencilRuler } from "lucide-react";
+import { ArrowUpRight, PencilRuler, Plus } from "lucide-react";
 import { TrackPickerPopover } from "./track-picker-popover";
 
 /**
@@ -22,6 +22,7 @@ export function OverviewHeader({
   leaderboardCount,
   enrolmentCount,
   submissionCount,
+  enrolledTrackIds,
 }: {
   competitionId: string;
   competition: CompetitionSummary;
@@ -30,6 +31,8 @@ export function OverviewHeader({
   enrolmentCount?: number;
   /** Absent while it loads. */
   submissionCount?: number;
+  /** Tracks in this competition the reader has entered. Empty when signed out. */
+  enrolledTrackIds: string[];
 }) {
   const isAdmin = useIsAdmin();
 
@@ -67,14 +70,25 @@ export function OverviewHeader({
       actions={
         <>
           <TrackPickerPopover competitionId={competitionId} tracks={competition.tracks} />
-          <Button
-            size="lg"
-            className="h-10 px-5"
-            variant="outline"
-            render={<Link to="/competitions/$id/rules" params={{ id: competitionId }} />}
-          >
-            Read the rules
-          </Button>
+          {/* Only once there is a track to submit to. The rules are a tab on
+              this page, so they need no button of their own. */}
+          {enrolledTrackIds.length > 0 ? (
+            <Button
+              size="lg"
+              className="h-10 px-5"
+              variant="outline"
+              render={
+                <Link
+                  to="/competitions/$id/submissions/new"
+                  params={{ id: competitionId }}
+                  search={{ trackId: enrolledTrackIds[0] }}
+                />
+              }
+            >
+              <Plus />
+              New submission
+            </Button>
+          ) : null}
           {/* The other half of "View as competitor". An organiser checking how
               their competition reads arrives here and has no way back into the
               thing they were editing, which is a page reload and a menu away. */}

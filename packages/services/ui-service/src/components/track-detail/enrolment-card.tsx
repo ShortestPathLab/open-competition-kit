@@ -1,13 +1,10 @@
 import { NicknameEditor } from "@/components/nickname-editor";
 import { Panel, PanelHeader, PanelTitle } from "@/components/panel";
 import { SurfaceSlot } from "@/components/surface-slot";
-import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { useMyNickname } from "@/lib/nickname-fn";
 import { useSurface } from "@/lib/surface-fn";
 import { surface } from "@open-competition-kit/sdk/surface";
-import { Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
 
 /**
  * Everything about the reader's own place in a track, as one card: what a
@@ -38,28 +35,6 @@ export function EnrolmentCard({
     <Panel>
       <PanelHeader>
         <PanelTitle>{isEnrolled ? "Your enrolment" : "Enrolment"}</PanelTitle>
-        {isEnrolled ? (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              render={<Link to="/competitions/$id/submissions" params={{ id: competitionId }} />}
-            >
-              Your submissions
-            </Button>
-            <Button
-              render={
-                <Link
-                  to="/competitions/$id/submissions/new"
-                  params={{ id: competitionId }}
-                  search={{ trackId }}
-                />
-              }
-            >
-              Make submission
-              <ArrowRight />
-            </Button>
-          </div>
-        ) : null}
       </PanelHeader>
       <div className="divide-y divide-border">
         {hasContributions ? (

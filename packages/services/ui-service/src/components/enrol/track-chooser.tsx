@@ -1,4 +1,6 @@
 import { ErrorNote } from "@/components/error-note";
+import { PanelBody, PanelFooter } from "@/components/panel";
+import { TrackBrief } from "@/components/track-brief";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -30,42 +32,53 @@ export function TrackChooser({
 }) {
   return (
     <>
-      <div className="grid gap-2 md:max-w-md">
-        <label htmlFor="track-picker" className="text-sm font-medium">
-          Track
-        </label>
-        <Select
-          items={tracks.map((track) => ({
-            label: track.name,
-            value: track.id,
-          }))}
-          value={selectedTrack?.id}
-          onValueChange={onSelect}
-        >
-          <SelectTrigger id="track-picker" className="w-full">
-            <SelectValue placeholder="Choose a track" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              <SelectLabel>Tracks</SelectLabel>
-              {tracks.map((track) => (
-                <SelectItem key={track.id} value={track.id}>
-                  {track.name}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-      </div>
-
-      {selectedTrack ? (
-        <div className="rounded-xl border border-border bg-muted/40 p-4">
-          <h3 className="text-base font-semibold text-foreground">{selectedTrack.name}</h3>
-          <p className="mt-2 text-sm text-muted-foreground">{selectedTrack.description}</p>
+      <PanelBody className="space-y-5">
+        <div className="grid gap-2 md:max-w-md">
+          <label htmlFor="track-picker" className="text-sm font-medium">
+            Track
+          </label>
+          <Select
+            items={tracks.map((track) => ({
+              label: track.name,
+              value: track.id,
+            }))}
+            value={selectedTrack?.id}
+            onValueChange={onSelect}
+          >
+            <SelectTrigger id="track-picker" className="w-full">
+              <SelectValue placeholder="Choose a track" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectLabel>Tracks</SelectLabel>
+                {tracks.map((track) => (
+                  <SelectItem key={track.id} value={track.id}>
+                    {track.name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
         </div>
-      ) : null}
 
-      <div className="flex items-center gap-3">
+        {selectedTrack ? (
+          <div>
+            <h3 className="text-base font-semibold text-foreground">{selectedTrack.name}</h3>
+            <p className="mt-1 text-sm text-muted-foreground">{selectedTrack.description}</p>
+          </div>
+        ) : null}
+
+        {mutation.isError ? (
+          <ErrorNote>
+            {mutation.error instanceof Error ? mutation.error.message : "Enrolment failed."}
+          </ErrorNote>
+        ) : null}
+      </PanelBody>
+
+      {/* What they are agreeing to, one click away and not a page of text. */}
+      <TrackBrief track={selectedTrack} bare className="border-t border-border" />
+
+      <PanelFooter>
         <Button onClick={() => mutation.mutate()} disabled={mutation.isPending || !selectedTrack}>
           {mutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           Enrol
@@ -76,13 +89,7 @@ export function TrackChooser({
         >
           Cancel
         </Button>
-      </div>
-
-      {mutation.isError ? (
-        <ErrorNote>
-          {mutation.error instanceof Error ? mutation.error.message : "Enrolment failed."}
-        </ErrorNote>
-      ) : null}
+      </PanelFooter>
     </>
   );
 }

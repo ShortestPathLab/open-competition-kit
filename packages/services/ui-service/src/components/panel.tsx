@@ -41,3 +41,23 @@ export function PanelDescription({ className, ...props }: React.ComponentProps<"
 export function PanelBody({ className, ...props }: React.ComponentProps<"div">) {
   return <div className={cn("p-5", className)} {...props} />;
 }
+
+/**
+ * Where a panel's actions go: a strip of its own along the bottom.
+ *
+ * Buttons belong here and nowhere else on a card. One on the card's surface
+ * or in the corner of its header competes with the content it sits in, and
+ * moves about from card to card. The strip puts every card's actions in the
+ * same place.
+ */
+export function PanelFooter({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      className={cn(
+        "flex flex-wrap items-center gap-2 border-t border-border bg-panel-footer px-5 py-3",
+        className,
+      )}
+      {...props}
+    />
+  );
+}

@@ -1,6 +1,6 @@
 import { formatWhen } from "@/components/dashboard/parts";
 import { ErrorNote } from "@/components/error-note";
-import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/components/panel";
+import { Panel, PanelBody, PanelFooter, PanelHeader, PanelTitle } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAdminNicknames, useModerateNickname, type AdminNickname } from "@/lib/nickname-fn";
@@ -53,89 +53,91 @@ function TrackNickname({
     );
 
   return (
-    <div className="space-y-3 px-5 py-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          {named ? <p className="text-xs text-muted-foreground">{nickname.trackName}</p> : null}
-          <p className="flex items-center gap-2 text-sm font-medium">
-            {nickname.name ?? <span className="text-muted-foreground">Anonymous</span>}
-            {nickname.locked ? (
-              <span className="flex items-center gap-1 text-xs font-normal text-muted-foreground">
-                <Lock className="size-3.5" aria-hidden />
-                Locked
-              </span>
-            ) : null}
-          </p>
+    <div>
+      <div className="space-y-3 px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            {named ? <p className="text-xs text-muted-foreground">{nickname.trackName}</p> : null}
+            <p className="flex items-center gap-2 text-sm font-medium">
+              {nickname.name ?? <span className="text-muted-foreground">Anonymous</span>}
+              {nickname.locked ? (
+                <span className="flex items-center gap-1 text-xs font-normal text-muted-foreground">
+                  <Lock className="size-3.5" aria-hidden />
+                  Locked
+                </span>
+              ) : null}
+            </p>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            onClick={() => {
-              setDraft(nickname.name ?? "");
-              setEditing((open) => !open);
-              moderate.reset();
+
+        {editing ? (
+          <form
+            className="flex flex-wrap items-start gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              act({ action: "edit", name: draft });
             }}
           >
-            <Pencil />
-            Edit
-          </Button>
-          <Button
-            variant="outline"
-            disabled={nickname.name === null || moderate.isPending}
-            onClick={() => act({ action: "reset" })}
-          >
-            <RotateCcw />
-            Reset
-          </Button>
-          <Button
-            variant="outline"
-            disabled={moderate.isPending}
-            onClick={() => act({ action: nickname.locked ? "unlock" : "lock" })}
-          >
-            {nickname.locked ? <LockOpen /> : <Lock />}
-            {nickname.locked ? "Unlock" : "Lock"}
-          </Button>
-        </div>
-      </div>
+            <div className="min-w-48 flex-1 space-y-2">
+              <Input
+                aria-label="Nickname"
+                maxLength={24}
+                value={draft}
+                aria-invalid={refused ? true : undefined}
+                onChange={(event) => setDraft(event.target.value)}
+              />
+              {refused ? <ErrorNote>{refused}</ErrorNote> : null}
+            </div>
+            <Button type="submit" disabled={moderate.isPending}>
+              Save
+            </Button>
+          </form>
+        ) : null}
+        {moderate.isError ? <ErrorNote>The change was not saved. Try again.</ErrorNote> : null}
 
-      {editing ? (
-        <form
-          className="flex flex-wrap items-start gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            act({ action: "edit", name: draft });
+        {nickname.history.length ? (
+          <ol className="space-y-1 border-t border-border pt-3 text-sm text-muted-foreground">
+            {[...nickname.history].reverse().map((change, index) => (
+              <li key={`${change.at}-${index}`} className="flex flex-wrap justify-between gap-x-4">
+                <span>
+                  {describe(change)}
+                  {change.by === user ? "" : `, by ${change.by}`}
+                </span>
+                <span className="tabular-nums">{formatWhen(change.at)} UTC</span>
+              </li>
+            ))}
+          </ol>
+        ) : null}
+      </div>
+      <PanelFooter>
+        <Button
+          variant="outline"
+          onClick={() => {
+            setDraft(nickname.name ?? "");
+            setEditing((open) => !open);
+            moderate.reset();
           }}
         >
-          <div className="min-w-48 flex-1 space-y-2">
-            <Input
-              aria-label="Nickname"
-              maxLength={24}
-              value={draft}
-              aria-invalid={refused ? true : undefined}
-              onChange={(event) => setDraft(event.target.value)}
-            />
-            {refused ? <ErrorNote>{refused}</ErrorNote> : null}
-          </div>
-          <Button type="submit" disabled={moderate.isPending}>
-            Save
-          </Button>
-        </form>
-      ) : null}
-      {moderate.isError ? <ErrorNote>The change was not saved. Try again.</ErrorNote> : null}
-
-      {nickname.history.length ? (
-        <ol className="space-y-1 border-t border-border pt-3 text-sm text-muted-foreground">
-          {[...nickname.history].reverse().map((change, index) => (
-            <li key={`${change.at}-${index}`} className="flex flex-wrap justify-between gap-x-4">
-              <span>
-                {describe(change)}
-                {change.by === user ? "" : `, by ${change.by}`}
-              </span>
-              <span className="tabular-nums">{formatWhen(change.at)} UTC</span>
-            </li>
-          ))}
-        </ol>
-      ) : null}
+          <Pencil />
+          Edit
+        </Button>
+        <Button
+          variant="outline"
+          disabled={nickname.name === null || moderate.isPending}
+          onClick={() => act({ action: "reset" })}
+        >
+          <RotateCcw />
+          Reset
+        </Button>
+        <Button
+          variant="outline"
+          disabled={moderate.isPending}
+          onClick={() => act({ action: nickname.locked ? "unlock" : "lock" })}
+        >
+          {nickname.locked ? <LockOpen /> : <Lock />}
+          {nickname.locked ? "Unlock" : "Lock"}
+        </Button>
+      </PanelFooter>
     </div>
   );
 }

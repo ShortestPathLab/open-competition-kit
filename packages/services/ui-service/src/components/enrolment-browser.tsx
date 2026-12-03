@@ -3,6 +3,7 @@ import { CompetitionIcon } from "@/components/entity-icon";
 import { Panel, PanelHeader, PanelTitle } from "@/components/panel";
 import { LabelledCell, phaseOf, WindowStatus } from "@/components/submission-window";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import type { EnrolmentSummary } from "@/lib/competition-data";
@@ -91,20 +92,79 @@ function groupByCompetition(enrolments: EnrolmentSummary[]): Group[] {
   return [...groups.values()];
 }
 
-export function EnrolmentRow({
+/** What to do with an enrolment: submit to it, and open its track. */
+export function EnrolmentActions({
   enrolment,
   reports,
-  result,
 }: {
   enrolment: EnrolmentSummary;
   reports: readonly GateReport[];
-  result?: EnrolmentResult;
 }) {
   const { track, competition } = enrolment;
   const phase = phaseOf(reports, Date.now());
 
   return (
-    <div className="grid gap-4 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_7rem_15rem_7rem_17rem] sm:items-center">
+    <>
+      {phase === "closed" ? (
+        // The button stays and says why rather than vanishing, which would
+        // leave a closed row looking broken.
+        <Button variant="outline" disabled>
+          Closed
+        </Button>
+      ) : phase === "upcoming" ? (
+        <Button disabled>Not open yet</Button>
+      ) : (
+        <Button
+          render={
+            <Link
+              to="/competitions/$id/submissions/new"
+              params={{ id: competition.id }}
+              search={{ trackId: track.id }}
+            />
+          }
+        >
+          {enrolment.submissions.length === 0 ? "First submission" : "New submission"}
+        </Button>
+      )}
+      <Button
+        variant="outline"
+        render={
+          <Link
+            to="/competitions/$id/tracks/$trackId"
+            params={{ id: competition.id, trackId: track.id }}
+          />
+        }
+      >
+        Open track
+        <ArrowUpRight className="size-4" />
+      </Button>
+    </>
+  );
+}
+
+export function EnrolmentRow({
+  enrolment,
+  reports,
+  result,
+  actions = true,
+}: {
+  enrolment: EnrolmentSummary;
+  reports: readonly GateReport[];
+  result?: EnrolmentResult;
+  /** Off where the caller puts `EnrolmentActions` in a footer of its own. */
+  actions?: boolean;
+}) {
+  const { track, competition } = enrolment;
+
+  return (
+    <div
+      className={cn(
+        "grid gap-4 px-5 py-4 sm:items-center",
+        actions
+          ? "sm:grid-cols-[minmax(0,1fr)_7rem_15rem_7rem_17rem]"
+          : "sm:grid-cols-[minmax(0,1fr)_7rem_15rem_7rem]",
+      )}
+    >
       <div className="min-w-0">
         <Link
           to="/competitions/$id/tracks/$trackId"
@@ -127,41 +187,11 @@ export function EnrolmentRow({
       {/* A fixed column with the buttons at its right edge. Each row is its own
           grid, so a column sized by its buttons would land somewhere different
           on every row whose labels differ. */}
-      <div className="flex items-center gap-2 sm:justify-end">
-        {phase === "closed" ? (
-          // The button stays and says why rather than vanishing, which would
-          // leave a closed row looking broken.
-          <Button variant="outline" disabled>
-            Closed
-          </Button>
-        ) : phase === "upcoming" ? (
-          <Button disabled>Not open yet</Button>
-        ) : (
-          <Button
-            render={
-              <Link
-                to="/competitions/$id/submissions/new"
-                params={{ id: competition.id }}
-                search={{ trackId: track.id }}
-              />
-            }
-          >
-            {enrolment.submissions.length === 0 ? "First submission" : "New submission"}
-          </Button>
-        )}
-        <Button
-          variant="outline"
-          render={
-            <Link
-              to="/competitions/$id/tracks/$trackId"
-              params={{ id: competition.id, trackId: track.id }}
-            />
-          }
-        >
-          Open track
-          <ArrowUpRight className="size-4" />
-        </Button>
-      </div>
+      {actions ? (
+        <div className="flex items-center gap-2 sm:justify-end">
+          <EnrolmentActions enrolment={enrolment} reports={reports} />
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -48,28 +48,30 @@ function CompetitionEnrolPage() {
             <PanelTitle>Choose a track</PanelTitle>
             <PanelDescription>Enrol in a track to enter this competition.</PanelDescription>
           </PanelHeader>
-          <PanelBody className="space-y-5">
-            {!isSignedIn ? (
+          {!isSignedIn ? (
+            <PanelBody>
               <SignInToEnrol />
-            ) : competition.tracks.length === 0 ? (
+            </PanelBody>
+          ) : competition.tracks.length === 0 ? (
+            <PanelBody>
               <NoTracks />
-            ) : enrolment && selectedTrack ? (
-              <EnrolledConfirmation
-                competitionId={id}
-                competitionName={competition.name}
-                track={selectedTrack}
-                enrolment={enrolment}
-              />
-            ) : (
-              <TrackChooser
-                competitionId={id}
-                tracks={competition.tracks}
-                selectedTrack={selectedTrack}
-                onSelect={selectTrack}
-                mutation={mutation}
-              />
-            )}
-          </PanelBody>
+            </PanelBody>
+          ) : enrolment && selectedTrack ? (
+            <EnrolledConfirmation
+              competitionId={id}
+              competitionName={competition.name}
+              track={selectedTrack}
+              enrolment={enrolment}
+            />
+          ) : (
+            <TrackChooser
+              competitionId={id}
+              tracks={competition.tracks}
+              selectedTrack={selectedTrack}
+              onSelect={selectTrack}
+              mutation={mutation}
+            />
+          )}
         </Panel>
       </PageBody>
     </>

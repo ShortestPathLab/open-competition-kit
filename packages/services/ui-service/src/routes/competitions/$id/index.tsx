@@ -1,4 +1,5 @@
 import { AboutPanel } from "@/components/competition-overview/about-panel";
+import { LeaderboardPreview } from "@/components/competition-overview/leaderboard-preview";
 import { OverviewHeader } from "@/components/competition-overview/overview-header";
 import { OverviewRail } from "@/components/competition-overview/overview-rail";
 import { TracksSection } from "@/components/competition-overview/tracks-section";
@@ -28,12 +29,15 @@ function CompetitionOverviewPage() {
         leaderboardCount={leaderboards?.length ?? 0}
         enrolmentCount={enrolmentCount}
         submissionCount={submissionCount}
+        enrolledTrackIds={rail.enrolledTrackIds}
       />
 
       <PageBody>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)] lg:gap-8">
           <div className="space-y-8">
             <TracksSection competitionId={id} tracks={competition.tracks} />
+
+            <LeaderboardPreview competitionId={id} leaderboards={leaderboards} />
 
             <AboutPanel overview={competition.overview} />
 
@@ -47,7 +51,7 @@ function CompetitionOverviewPage() {
             />
           </div>
 
-          <OverviewRail competitionId={id} leaderboards={leaderboards} {...rail} />
+          <OverviewRail competitionId={id} {...rail} />
         </div>
       </PageBody>
     </>

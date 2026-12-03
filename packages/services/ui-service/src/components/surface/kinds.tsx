@@ -1,4 +1,4 @@
-import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/components/panel";
+import { Panel, PanelBody, PanelFooter, PanelHeader, PanelTitle } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -95,11 +95,14 @@ export function Note({
           {tone === "info" ? null : <NoteIcon tone={tone} />}
           <PanelTitle>{note.title}</PanelTitle>
         </PanelHeader>
-        {body || actions ? (
-          <PanelBody className="space-y-3">
-            {body}
-            {actions}
-          </PanelBody>
+        {body ? <PanelBody>{body}</PanelBody> : null}
+        {/* In the footer, where every card keeps its actions. */}
+        {note.actions?.length ? (
+          <PanelFooter>
+            {note.actions.map((action, index) => (
+              <ActionButton key={`${action.href}-${index}`} action={action} />
+            ))}
+          </PanelFooter>
         ) : null}
       </Panel>
     );
