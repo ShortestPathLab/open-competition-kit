@@ -10,6 +10,7 @@ import {
   describeJobStatus,
   formatScore,
   readResult,
+  resultHeading,
   summariseBody,
   type BodySummary,
 } from "@/lib/submission-readout";
@@ -65,6 +66,20 @@ function ResultCell({ outcome, loading }: { outcome?: SubmissionOutcome; loading
 
   if (!outcome || outcome.runs === 0) {
     return <span className="justify-self-end text-sm text-muted-foreground">Not run</span>;
+  }
+
+  // A package's figure, such as a rating, stands for the submission where
+  // there is one. The run behind it may be a check set whose score means
+  // little.
+  if (outcome.figure) {
+    return (
+      <span
+        title={outcome.figure.label}
+        className="justify-self-end text-sm font-semibold tabular-nums"
+      >
+        {outcome.figure.value}
+      </span>
+    );
   }
 
   const headline = readResult(outcome.result).headline;
@@ -231,7 +246,9 @@ export function SubmissionTable({
         <span>Submission</span>
         {showTrack ? <span className="hidden sm:block">Track</span> : null}
         <span className="hidden text-right sm:block">Runs</span>
-        <span className="justify-self-end">Result</span>
+        <span className="justify-self-end">
+          {resultHeading(submissions.map((submission) => outcomes?.[submission.id]?.figure))}
+        </span>
         <span className="hidden sm:block" />
       </div>
       <div className="divide-y divide-border">

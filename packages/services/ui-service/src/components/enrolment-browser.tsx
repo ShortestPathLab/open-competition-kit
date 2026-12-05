@@ -13,7 +13,7 @@ import { formatScore, readResult } from "@/lib/submission-readout";
 import { useMemo, type ComponentProps } from "react";
 
 /** The newest result for a track, when the outcomes query has produced one. */
-export type EnrolmentResult = { label: string; value: number };
+export type EnrolmentResult = { label: string; value: string };
 
 /**
  * The newest result for a track, which is a fact, rather than the best one,
@@ -23,6 +23,9 @@ export type EnrolmentResult = { label: string; value: number };
  * leaderboard's `from.rank` knows, and it is not read here, so calling the
  * largest number "best" would be guessing at a direction the organiser never
  * stated.
+ *
+ * A package's figure for a submission, such as its rating, comes before the
+ * run's score, the same as in a list of submissions.
  */
 export function latestResult(
   submissionIds: string[],
@@ -31,11 +34,14 @@ export function latestResult(
   if (!outcomes) return undefined;
 
   for (const id of [...submissionIds].reverse()) {
+    const figure = outcomes[id]?.figure;
+    if (figure) return { label: `Latest ${figure.label.toLowerCase()}`, value: figure.value };
+
     const headline = readResult(outcomes[id]?.result).headline;
     if (headline) {
       return {
         label: `Latest ${headline.label.toLowerCase()}`,
-        value: headline.value,
+        value: formatScore(headline.value),
       };
     }
   }
@@ -201,9 +207,7 @@ export function EnrolmentRow({
       <WindowStatus reports={reports} />
 
       <LabelledCell label={result ? result.label : "Submissions"}>
-        <span className="tabular-nums">
-          {result ? formatScore(result.value) : enrolment.submissions.length}
-        </span>
+        <span className="tabular-nums">{result ? result.value : enrolment.submissions.length}</span>
       </LabelledCell>
 
       {/* A fixed column with the buttons at its right edge. Each row is its own

@@ -5,7 +5,7 @@ import { useSurfaceFacts } from "@/components/surface-slot";
 import type { SubmissionJob } from "@/lib/submission-fn";
 import { formatResultValue, type ResultReadout } from "@/lib/submission-readout";
 import { surface } from "@open-competition-kit/sdk/surface";
-import { ResultStat } from "./parts";
+import { ResultStat, useRunName } from "./parts";
 
 const findMeta = (readout: ResultReadout, keys: string[]) =>
   readout.meta.find((entry) => keys.includes(entry.key.toLowerCase()));
@@ -34,6 +34,7 @@ export function SubmissionStats({
   // are what the submission is judged on, so the run's score and count give
   // way to them and only its status stays.
   const contributed = useSurfaceFacts(surface.std.submissionStats, { submission: submissionId });
+  const name = useRunName(submissionId);
 
   return (
     <HeaderStats>
@@ -47,6 +48,7 @@ export function SubmissionStats({
             readout={readout}
             runNumber={selectedIndex + 1}
             runCount={jobs.length}
+            name={name}
           />
           <Stat label="Runs" value={jobs.length} />
         </>

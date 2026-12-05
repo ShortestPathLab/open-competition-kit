@@ -1,4 +1,4 @@
-import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/components/panel";
+import { Panel, PanelBody, PanelDescription, PanelHeader, PanelTitle } from "@/components/panel";
 import { ValueTree } from "@/components/value-tree";
 import type { SubmissionJob } from "@/lib/submission-fn";
 import {
@@ -8,18 +8,21 @@ import {
   type ResultReadout,
   scoreCeiling,
 } from "@/lib/submission-readout";
-import { LogConsole, RawDisclosure } from "./parts";
+import { LogConsole, RawDisclosure, type RunName } from "./parts";
 
 /** What the selected run produced, or why there is nothing to show. */
 export function ResultPanel({
   job,
   readout,
   runNumber,
+  name,
 }: {
   job?: SubmissionJob;
   readout: ResultReadout;
   /** Left out when the submission has one run, which needs no number. */
   runNumber?: number;
+  /** What a package calls this run, which then titles the panel. */
+  name?: RunName;
 }) {
   const ceiling = scoreCeiling(readout);
   // A run with no result yet is not a run that failed to produce one. Until it
@@ -29,8 +32,19 @@ export function ResultPanel({
 
   return (
     <Panel>
-      <PanelHeader>
-        <PanelTitle>{job && runNumber ? `Result from run ${runNumber}` : "Result"}</PanelTitle>
+      <PanelHeader className={name?.description ? "flex-col items-start gap-1" : undefined}>
+        <PanelTitle>
+          {name
+            ? job && runNumber
+              ? `${name.title}, run ${runNumber}`
+              : name.title
+            : job && runNumber
+              ? `Result from run ${runNumber}`
+              : "Result"}
+        </PanelTitle>
+        {/* What the run is for, so its score is not read as the entry's
+            standing. */}
+        {name?.description ? <PanelDescription>{name.description}</PanelDescription> : null}
       </PanelHeader>
       {!job || !readout.present ? (
         <PanelBody className="py-8 text-center">

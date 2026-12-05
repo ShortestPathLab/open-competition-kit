@@ -59,6 +59,7 @@ function Item({
  */
 type Action = Extract<SurfaceItem, { kind: "action" }>;
 type FactItem = Extract<SurfaceItem, { kind: "fact" }>;
+type NoteItem = Extract<SurfaceItem, { kind: "note" }>;
 
 type Run =
   | { actions: Action[]; facts?: never; item?: never }
@@ -96,6 +97,17 @@ export function useSurfaceFacts(surface: string, subject: Subject): FactItem[] {
   return (data?.items ?? []).filter((item): item is FactItem => item.kind === "fact");
 }
 
+/**
+ * The first `note` a region holds, for a caller that uses it as a heading
+ * rather than drawing it as a card. Undefined while loading and when nothing
+ * was contributed.
+ */
+export function useSurfaceNote(surface: string, subject: Subject): NoteItem | undefined {
+  const { data: session } = authClient.useSession();
+  const { data } = useSurface(surface, subject, session?.user?.id);
+  return data?.items.find((item): item is NoteItem => item.kind === "note");
+}
+
 export function SurfaceSlot({
   surface,
   subject,
@@ -104,27 +116,31 @@ export function SurfaceSlot({
    * label, for a page body where a full-width button would look like a mistake.
    */
   layout = "stack",
+  omit,
   className,
 }: {
   surface: string;
   subject: Subject;
   layout?: "stack" | "inline";
+  /** Kinds to leave out, for a page that draws them somewhere else. */
+  omit?: readonly SurfaceItem["kind"][];
   className?: string;
 }) {
   const { data: session } = authClient.useSession();
   const { data } = useSurface(surface, subject, session?.user?.id);
+  const items = (data?.items ?? []).filter((item) => !omit?.includes(item.kind));
 
   // Nothing while it loads, and nothing when there is nothing. Most regions in
   // most competitions have no contributions at all, so a skeleton here would
   // promise content to every reader and deliver it to almost none.
-  if (!data?.items.length) return null;
+  if (!data || !items.length) return null;
 
   const full = layout === "stack";
   const context = data.context;
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
-      {runsOf(data.items).map((run, index) =>
+      {runsOf(items).map((run, index) =>
         run.actions ? (
           <div
             key={`actions-${index}`}

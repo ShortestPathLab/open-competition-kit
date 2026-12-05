@@ -134,3 +134,14 @@ export function scoreCeiling(readout: ResultReadout): number | undefined {
   // rather than as a panel that forgot to render.
   return Math.max(1, ...values);
 }
+
+/**
+ * The heading of a list's result column. A package's label, such as "Rating",
+ * when every row shows that package's figure, and "Result" when the rows mix
+ * figures and scores or show scores alone.
+ */
+export function resultHeading(figures: readonly ({ label: string } | undefined)[]): string {
+  const labels = new Set(figures.map((figure) => figure?.label));
+  const [only] = labels;
+  return labels.size === 1 && only ? only : "Result";
+}

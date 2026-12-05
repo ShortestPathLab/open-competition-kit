@@ -58,6 +58,20 @@ export const std = {
   submissionStats: region("submission/stats"),
   /** The top of a submission's main column, above its own run's result. */
   submissionMain: region("submission/main"),
+  /**
+   * What stands for a submission's result wherever it is listed: a table's
+   * result column, an enrolment's latest figure. The first `fact` given is
+   * used, and without one the run's own score is shown. For a track where the
+   * run is not what an entry is judged on, such as a check set before a ladder.
+   */
+  submissionResult: region("submission/result"),
+  /**
+   * What a submission's own run is, where it is not the whole story. The first
+   * `note` names it: its title heads the run's result, and its body, one line
+   * of plain text, says what the run is for. Without one the run is shown as a
+   * plain result.
+   */
+  submissionRun: region("submission/run"),
   /** One evaluation run, for logs and artefacts that live elsewhere. */
   jobDetail: region("job/detail"),
   /** The reader's own overview, across every competition they have entered. */
@@ -84,6 +98,8 @@ type Subjects = {
   "submission/detail": { submission: string };
   "submission/stats": { submission: string };
   "submission/main": { submission: string };
+  "submission/result": { submission: string };
+  "submission/run": { submission: string };
   "job/detail": { job: string };
   "me/overview": {};
   "dashboard/overview": { competition: string };

@@ -63,9 +63,15 @@ export function byDay(rows: readonly ActivityRow[]): DayPoint[] {
   return out;
 }
 
-/** Somebody's best run, or nothing when none of their runs produced a number. */
+/**
+ * Somebody's best run, or nothing when none of their runs produced a number.
+ *
+ * A submission a package gives a figure for, such as a rating, is left out: its
+ * run is not what it is judged on, so charting that score would mislead.
+ */
 export function bestScores(rows: readonly ActivityRow[]): number[] {
   const scored = rows.flatMap((row) => {
+    if (row.figure) return [];
     const headline = readResult(row.result).headline;
     return headline ? [{ user: row.user, score: headline.value }] : [];
   });

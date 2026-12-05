@@ -1,7 +1,9 @@
 import { JobStatusBadge } from "@/components/job-status-badge";
 import { Stat } from "@/components/stat-strip";
+import { useSurfaceNote } from "@/components/surface-slot";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { surface } from "@open-competition-kit/sdk/surface";
 import { Check, ChevronRight, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { SubmissionJob } from "@/lib/submission-fn";
@@ -12,6 +14,22 @@ import {
   readResult,
   type ResultReadout,
 } from "@/lib/submission-readout";
+
+/** What a package calls a submission's own run, such as a check set. */
+export type RunName = { title: string; description?: string };
+
+/**
+ * The name a package gives this submission's own run. Undefined for a run that
+ * is the submission's whole result, which needs no name.
+ */
+export function useRunName(submissionId: string): RunName | undefined {
+  const note = useSurfaceNote(surface.std.submissionRun, { submission: submissionId });
+  return note?.title ? { title: note.title, description: note.body } : undefined;
+}
+
+/** A figure of the run, labelled with the run's name: "Check set score". */
+export const runLabel = (name: RunName | undefined, label: string) =>
+  name ? `${name.title} ${label.toLowerCase()}` : label;
 
 /** The id, and a way to take it somewhere else. */
 export function CopyId({ value }: { value: string }) {
@@ -56,11 +74,13 @@ export function ResultStat({
   readout,
   runNumber,
   runCount,
+  name,
 }: {
   job?: SubmissionJob;
   readout: ResultReadout;
   runNumber: number;
   runCount: number;
+  name?: RunName;
 }) {
   if (!job) {
     return (
@@ -78,7 +98,7 @@ export function ResultStat({
           ? runCount === 1
             ? "Run failed"
             : `Run ${runNumber} of ${runCount} failed`
-          : (readout.headline?.label ?? "Result")
+          : runLabel(name, readout.headline?.label ?? "Result")
       }
       value={
         readout.headline ? (
@@ -99,17 +119,19 @@ export function RunCard({
   index,
   selected,
   onSelect,
+  name,
 }: {
   job: SubmissionJob;
   index: number;
   selected: boolean;
   onSelect: () => void;
+  name?: RunName;
 }) {
   const readout = readResult(job.result);
   const { tone } = describeJobStatus(job.status);
 
   const outcome = readout.headline
-    ? `${readout.headline.label} ${formatScore(readout.headline.value)}`
+    ? `${runLabel(name, readout.headline.label)} ${formatScore(readout.headline.value)}`
     : tone === "destructive"
       ? "No result"
       : tone === "pending"
@@ -147,7 +169,7 @@ export function LogConsole({ lines }: { lines: string[] }) {
         <div
           key={index}
           className={cn(
-            "grid grid-cols-[2.5rem_1fr] gap-3 px-inset",
+            "grid grid-cols-[2.5rem_minmax(0,1fr)] gap-3 px-inset",
             /error|exception|traceback/i.test(line) && "bg-destructive/20",
           )}
         >

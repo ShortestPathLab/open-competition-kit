@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/empty";
 import { Panel, PanelBody, PanelFooter, PanelHeader, PanelTitle } from "@/components/panel";
 import { ListSkeleton } from "@/components/skeletons";
-import { SurfaceSlot } from "@/components/surface-slot";
+import { SurfaceSlot, useSurfaceFacts } from "@/components/surface-slot";
 import {
   Select,
   SelectContent,
@@ -60,6 +60,8 @@ function TrackPart({
   // both places have to be checked.
   const rank = standings?.top.find((entry) => entry.isYou)?.rank ?? standings?.you?.rank;
   const open = isActionable(phaseOf(track.reports, Date.now()));
+  const subject = { competition: competitionId, track: track.id };
+  const figures = useSurfaceFacts(surface.std.competitionYou, subject);
 
   return (
     <>
@@ -78,23 +80,33 @@ function TrackPart({
 
         {enrolled ? (
           <>
-            {/* Best rank is dropped rather than dashed out when there is no
-                ranked board to place them on, and the grid reflows to one box. */}
-            <div className="grid grid-cols-2 gap-2 [&:has(>:only-child)]:grid-cols-1">
+            {/* The figures a package gives, such as a rank and a rating, are
+                tiles beside the submission count. Best rank is the board's
+                answer to the same question, so it only shows when no package
+                gave one, and is dropped rather than dashed out when there is
+                no ranked board either. */}
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-2">
               <Box label="Submissions" value={submissions} />
-              {standings ? <Box label="Best rank" value={rank ? `#${rank}` : "-"} /> : null}
+              {figures.map((fact) => (
+                <Box key={fact.id} label={fact.label} value={fact.value} />
+              ))}
+              {standings && figures.length === 0 ? (
+                <Box label="Best rank" value={rank ? `#${rank}` : "-"} />
+              ) : null}
             </div>
 
-            {/* Whatever an integration has to say about how the reader works on
-                their entry in this track. */}
+            {/* The rest of what a package has to say about how the reader works
+                on their entry in this track, such as a checklist, as a section
+                of this card rather than a card inside it. */}
             <SurfaceSlot
               surface={surface.std.competitionYou}
-              subject={{ competition: competitionId, track: track.id }}
+              subject={subject}
+              omit={["fact"]}
               // The rule belongs to the caller rather than to the slot: it
               // separates the panel's own rows from a package's, and it draws
               // only because the slot renders nothing when no package
               // contributed.
-              className="border-t border-border pt-3.5"
+              className="border-t border-border pt-3.5 [&>*]:rounded-none [&>*]:border-0 [&>*]:bg-transparent [&>*]:p-0"
             />
           </>
         ) : null}

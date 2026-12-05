@@ -9,10 +9,15 @@ import type { GateReport } from "@open-competition-kit/sdk/gate";
 import { formatInstant } from "@open-competition-kit/sdk/instant";
 import { surface } from "@open-competition-kit/sdk/surface";
 
+/** A contribution drawn as a section of the card rather than a card of its own. */
+const SECTION =
+  "gap-4 px-inset py-4 [&>*]:rounded-none [&>*]:border-0 [&>*]:bg-transparent [&>*]:p-0";
+
 /**
  * Where an enrolment stands: entered, since when, and whether its track takes
  * submissions now. Below that, whatever a package set up for it, such as a
- * repository and whether the competitor can push to it yet.
+ * repository, whether the competitor can push to it yet, and what they have
+ * pushed.
  *
  * Controls for the enrolment itself belong in a footer on this card.
  */
@@ -28,7 +33,7 @@ export function EnrolmentStatusCard({
     competition: enrolment.competition.id,
     track: enrolment.track.id,
   };
-  const { data: contributed } = useSurface(surface.std.trackDetail, subject, session?.user?.id);
+  const { data: readiness } = useSurface(surface.std.trackDetail, subject, session?.user?.id);
 
   return (
     <Panel>
@@ -46,15 +51,15 @@ export function EnrolmentStatusCard({
         </LabelledCell>
         <WindowStatus reports={reports} statusLabel="Track" />
       </div>
-      {contributed?.items.length ? (
-        // Each contribution is a section of this card, so it gives up the
-        // border, fill and padding it has when it stands alone.
+      {/* Each contribution is a section of this card, so it gives up the
+          border, fill and padding it has when it stands alone. */}
+      {readiness?.items.length ? (
         <div className="border-t border-border">
           <SurfaceSlot
             surface={surface.std.trackDetail}
             subject={subject}
             layout="inline"
-            className="gap-4 px-inset py-4 [&>*]:rounded-none [&>*]:border-0 [&>*]:bg-transparent [&>*]:p-0"
+            className={SECTION}
           />
         </div>
       ) : null}

@@ -61,13 +61,24 @@ export function ResultCell({
   runs,
   status,
   result,
+  figure,
   className,
 }: {
   runs: number;
   status?: string;
   result: JsonValue | null;
+  /** What a package shows in place of the run's score, such as a rating. */
+  figure?: { label: string; value: string };
   className?: string;
 }) {
+  if (figure) {
+    return (
+      <span title={figure.label} className={cn("text-sm font-semibold tabular-nums", className)}>
+        {figure.value}
+      </span>
+    );
+  }
+
   if (runs === 0) {
     return <span className={cn("text-sm text-muted-foreground", className)}>Not run</span>;
   }

@@ -17,6 +17,8 @@ import {
 } from "./competition-data";
 import { z } from "zod";
 import { authMiddleware } from "./auth-server";
+import type { SubmissionFigure } from "./surface-fn";
+import { figuresFor } from "./surface.server";
 import { resolveId } from "./configure-user";
 
 const competitionSubmissionsInput = z.object({
@@ -78,6 +80,11 @@ export type SubmissionOutcome = {
   status?: string;
   /** The newest job's result, so a row can show what the run produced. */
   result: JsonValue | null;
+  /**
+   * What a package shows in place of the run's score, such as a rating. Lists
+   * show this when it is there.
+   */
+  figure?: SubmissionFigure;
 };
 
 /**
@@ -199,7 +206,13 @@ const getSubmissionDetail = createServerFn({ method: "GET" })
 const getUserSubmissionOutcomes = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context: { session } }): Promise<Record<string, SubmissionOutcome>> => {
-    const userSubmissions = await listUserSubmissions(resolveId(session.user));
+    const user = resolveId(session.user);
+    const userSubmissions = await listUserSubmissions(user);
+    const figures = await figuresFor(
+      userSubmissions.map((submission) => submission.id),
+      user,
+      false,
+    );
 
     const entries = await Promise.all(
       userSubmissions.map(async (submission) => {
@@ -212,6 +225,7 @@ const getUserSubmissionOutcomes = createServerFn({ method: "GET" })
             runs: submissionJobs.length,
             status: newest?.status,
             result: newest ? (await readJob(newest)).result : null,
+            figure: figures[submission.id],
           },
         ] as const;
       }),

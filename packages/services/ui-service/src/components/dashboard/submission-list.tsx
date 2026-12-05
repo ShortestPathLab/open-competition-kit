@@ -4,7 +4,7 @@ import { Fragment, useMemo } from "react";
 import { DataBrowser, type DataBrowserFilterOption } from "@/components/data-browser";
 import { formatWhen, ListHeader, ResultCell } from "@/components/dashboard/parts";
 import type { ActivityRow, CompetitionActivity } from "@/lib/dashboard-data";
-import { summariseBody, type BodySummary } from "@/lib/submission-readout";
+import { resultHeading, summariseBody, type BodySummary } from "@/lib/submission-readout";
 import { cn } from "@/lib/utils";
 
 const ROW_COLUMNS =
@@ -87,6 +87,7 @@ function SubmissionRowLink({
         runs={row.runs}
         status={row.status}
         result={row.result}
+        figure={row.figure}
         className="justify-self-end"
       />
 
@@ -157,7 +158,9 @@ export function SubmissionList({
             <span>Competitor</span>
             <span className="hidden sm:block">{showTrack ? "Track" : "Attempt"}</span>
             <span className="hidden text-right sm:block">Runs</span>
-            <span className="justify-self-end">Result</span>
+            <span className="justify-self-end">
+              {resultHeading(filtered.map((row) => row.figure))}
+            </span>
             <span className="justify-self-end">Submitted (UTC)</span>
             <span className="hidden sm:block" />
           </ListHeader>

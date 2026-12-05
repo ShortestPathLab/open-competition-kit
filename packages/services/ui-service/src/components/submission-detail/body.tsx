@@ -12,7 +12,7 @@ import { readBody, type ResultReadout } from "@/lib/submission-readout";
 import { surface } from "@open-competition-kit/sdk/surface";
 import { Inbox } from "lucide-react";
 import type { ReactNode } from "react";
-import { RunCard } from "./parts";
+import { RunCard, useRunName } from "./parts";
 import { LogsPanel, OtherOutputsPanel, ResultPanel } from "./result-panel";
 import { SubmittedPanel, TrackLinksPanel } from "./submitted-panel";
 
@@ -45,6 +45,8 @@ export function SubmissionBody({
   /** Who is reading: the competitor who submitted it, or an organiser. */
   reader?: "competitor" | "organiser";
 }) {
+  const name = useRunName(submission.id);
+
   return (
     <>
       {/* With one run there is nothing to pick between, so the heading and
@@ -86,6 +88,7 @@ export function SubmissionBody({
                   index={index}
                   selected={job.id === selectedJob?.id}
                   onSelect={() => onSelectJob(job.id)}
+                  name={name}
                 />
               ))}
             </div>
@@ -93,7 +96,7 @@ export function SubmissionBody({
         </>
       )}
 
-      <div className="grid gap-cards lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-cards lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
         <div className="space-y-cards">
           {/* What a package says matters most about this submission, ahead of
               its own run. A head-to-head track puts its matches here. */}
@@ -106,6 +109,7 @@ export function SubmissionBody({
             job={selectedJob}
             readout={readout}
             runNumber={jobs.length > 1 ? selectedIndex + 1 : undefined}
+            name={name}
           />
           <LogsPanel job={selectedJob} />
 

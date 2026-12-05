@@ -8,6 +8,7 @@ import { NicknameEditor } from "@/components/nickname-editor";
 import { HeaderStats, PageBody } from "@/components/page-header-band";
 import { PageSkeleton } from "@/components/skeletons";
 import { Stat } from "@/components/stat-strip";
+import { useSurfaceFacts } from "@/components/surface-slot";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -20,10 +21,10 @@ import {
 import { authClient } from "@/lib/auth-client";
 import { useUserEnrolments } from "@/lib/enrolment-fn";
 import { useTrackReports } from "@/lib/gate-fn";
-import { formatScore } from "@/lib/submission-readout";
 import { useUserSubmissionOutcomes } from "@/lib/submission-fn";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Layers3 } from "lucide-react";
+import { surface } from "@open-competition-kit/sdk/surface";
 
 export const Route = createFileRoute("/me/enrolments/$trackId")({
   component: EnrolmentPage,
@@ -43,6 +44,8 @@ function EnrolmentPage() {
   const { data: enrolments, isLoading } = useUserEnrolments(userId);
   const { data: outcomes } = useUserSubmissionOutcomes(userId);
   const { reports } = useTrackReports(trackId, userId);
+  // Asked by track alone: the server works out the competition from it.
+  const standing = useSurfaceFacts(surface.std.competitionYou, { track: trackId });
 
   if (sessionLoading || (userId && isLoading)) return <PageSkeleton />;
 
@@ -123,7 +126,16 @@ function EnrolmentPage() {
         meta={
           <HeaderStats>
             <Stat label="Submissions" value={enrolment.submissions.length} />
-            {result ? <Stat label={result.label} value={formatScore(result.value)} /> : null}
+            {/* Where a package gives figures for the track, they say how the
+                entry stands better than its latest submission's does. */}
+            {result && standing.length === 0 ? (
+              <Stat label={result.label} value={result.value} />
+            ) : null}
+            {/* The figures a package gives for this track in the rail's "You"
+                card, such as a rank and a rating. */}
+            {standing.map((fact) => (
+              <Stat key={fact.id} label={fact.label} value={fact.value} />
+            ))}
           </HeaderStats>
         }
       />

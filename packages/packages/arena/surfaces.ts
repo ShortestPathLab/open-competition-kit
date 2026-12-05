@@ -257,6 +257,43 @@ const statsForSubmission = async (submissionId: string): Promise<SurfaceItem[]> 
   ];
 };
 
+/**
+ * What a listing shows in place of the run's score: the entry's rating. The
+ * run is its check set, whose score says nothing about how it plays, so an entry
+ * the ladder has not rated shows no figure rather than that one.
+ */
+const resultForSubmission = async (submissionId: string): Promise<SurfaceItem[]> => {
+  const found = await standingOf(submissionId);
+  // `figure: score` keeps the job's own score in lists.
+  if (!found || found.arena.figure !== "rating") return [];
+  return [
+    {
+      kind: "fact",
+      id: "arena/rating",
+      label: "Rating",
+      value: found.row ? rating(found.row) : "-",
+    },
+  ];
+};
+
+/**
+ * What an entry's own run is. With `qualify` on, it is the check an entry
+ * passes before it is matched, and its score is not the entry's standing.
+ */
+const runForSubmission = async (submissionId: string): Promise<SurfaceItem[]> => {
+  const submission = await unsafe(submissions.get(submissionId));
+  const arena = await arenaOf(submission.track);
+  if (!arena?.qualify) return [];
+  return [
+    {
+      kind: "note",
+      id: "arena/check",
+      title: arena.check.title,
+      body: arena.check.description,
+    },
+  ];
+};
+
 /** The main column: an entry's matches. */
 const mainForSubmission = async (submissionId: string): Promise<SurfaceItem[]> => {
   const found = await standingOf(submissionId);
@@ -418,6 +455,8 @@ export const content = surfaces({
   [surface.std.submissionDetail]: ({ subject }) => forSubmission(subject.submission),
   [surface.std.submissionStats]: ({ subject }) => statsForSubmission(subject.submission),
   [surface.std.submissionMain]: ({ subject }) => mainForSubmission(subject.submission),
+  [surface.std.submissionResult]: ({ subject }) => resultForSubmission(subject.submission),
+  [surface.std.submissionRun]: ({ subject }) => runForSubmission(subject.submission),
   [surface.std.competitionYou]: ({ subject, user }) =>
     forCompetitor(subject.competition, user, subject.track),
   [surface.std.dashboardOverview]: async ({ subject }) => {

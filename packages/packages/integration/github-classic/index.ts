@@ -1,9 +1,8 @@
-import { kit, lazyComponent, unsafe, views, type Package } from "@open-competition-kit/sdk";
-import { GITHUB_REF_SELECT_KIND, REPOSITORY_CARD } from "./constants";
+import { kit, unsafe, type Package } from "@open-competition-kit/sdk";
+import { GITHUB_REF_SELECT_KIND } from "./constants";
 import { ensureParticipantRepository } from "./github";
 import { listLatestRefsForUser, pinBody } from "./refs";
 import { ensureSource } from "./source";
-import repositoryCard from "./repository-card";
 import { content } from "./surfaces";
 import { config } from "./starter";
 
@@ -37,7 +36,6 @@ export default {
   },
   surface: {
     content,
-    view: views({ [REPOSITORY_CARD]: lazyComponent(repositoryCard) }),
   },
   form: {
     loader: async ({ def, user }, next) => {

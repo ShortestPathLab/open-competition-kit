@@ -57,6 +57,20 @@ const pool = z.object({
   count: z.int().positive().optional(),
 });
 
+/** What an entry's own job is called on its page, with `qualify` on. */
+const check = z.object({
+  title: z.string().default("Qualifying run"),
+  /**
+   * One line under the title, so the job's score is not read as the entry's
+   * standing.
+   */
+  description: z
+    .string()
+    .default(
+      "A run to check that this entry starts and plays. An entry that passes it joins the pool for rated matches. Its score does not count towards its rating.",
+    ),
+});
+
 const games = z.object({
   /** Rated games before an entry stops being provisional. */
   min: z.int().positive().default(50),
@@ -206,6 +220,13 @@ const arenaShape = z
      * fifty opponents' ratings about on the way.
      */
     qualify: z.boolean().default(true),
+    /**
+     * What a list of submissions shows for an entry on this track: its
+     * `rating`, or the `score` of its own job. With `qualify` on, that job is a
+     * check set, whose score says little about how the entry plays.
+     */
+    figure: z.enum(["rating", "score"]).default("rating"),
+    check: check.prefault({}),
     pool: pool.prefault({}),
     games: games.prefault({}),
     pairing: pairing.prefault({}),

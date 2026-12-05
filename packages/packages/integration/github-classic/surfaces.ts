@@ -1,5 +1,6 @@
 import { kit, surface, surfaces, unsafe } from "@open-competition-kit/sdk";
-import { GITHUB_REF_SELECT_KIND, GITHUB_WEB, REPOSITORY_CARD } from "./constants";
+import type { SurfaceItem } from "@open-competition-kit/sdk/surface";
+import { GITHUB_REF_SELECT_KIND, GITHUB_WEB } from "./constants";
 import {
   branchesFor,
   githubOrg,
@@ -27,9 +28,68 @@ async function hasEnrolment(user: string, competition: string) {
  * Explaining branches on a track that takes a zip would be a lie, and this is the
  * same field the form loader rewrites, so the two cannot drift apart.
  */
+type ChecklistStep = Extract<SurfaceItem, { kind: "checklist" }>["steps"][number];
+
 async function usesGithubRef(track: string) {
   const form = await unsafe(kit.forms.get(track));
   return form.shape.some((field: { kind?: string }) => field.kind === GITHUB_REF_SELECT_KIND);
+}
+
+/**
+ * The competitor's repository as a checklist: made, open to them, and pushed to.
+ *
+ * The same checklist for the competition rail and for an enrolment, so the two
+ * never disagree about where somebody stands. Nothing until the repository
+ * exists.
+ */
+async function readiness(user: string): Promise<SurfaceItem[]> {
+  const { owner, repo, url } = await repositoryFor(user);
+  if (!(await repositoryExists(owner, repo))) return [];
+
+  const canPush = await hasPushAccess(owner, repo, await username(user));
+  // A rate limit or an outage costs the branch step, not the checklist.
+  const branches = canPush ? await branchesFor(owner, repo).catch(() => undefined) : undefined;
+
+  const steps: ChecklistStep[] = [
+    {
+      label: "Submission repository created",
+      state: "ok",
+      detail: `${owner}/${repo}`,
+      action: { label: "Open on GitHub", href: url, external: true, icon: "github" },
+    },
+    canPush
+      ? { label: "Push access active", state: "ok" }
+      : {
+          label: "Push access pending",
+          state: "pending",
+          detail:
+            "GitHub emailed you an invitation to this repository. " +
+            "Until you accept it you cannot push, and the submission " +
+            "form will list no branches.",
+          action: {
+            label: "Accept the invitation",
+            href: `${GITHUB_WEB}/${owner}/${repo}/invitations`,
+            external: true,
+            icon: "github",
+          },
+        },
+  ];
+
+  if (branches?.length === 0) {
+    steps.push({
+      label: "Nothing pushed yet",
+      state: "pending",
+      detail: "Commit your work to a branch, then choose that branch when you submit.",
+    });
+  } else if (branches) {
+    steps.push({
+      label: branches.length === 1 ? "1 branch to submit" : `${branches.length} branches to submit`,
+      state: "ok",
+      detail: branches.map((branch) => `${branch.name} at ${branch.sha.slice(0, 7)}`).join(", "),
+    });
+  }
+
+  return [{ kind: "checklist", id: "github/readiness", title: "GitHub readiness", steps }];
 }
 
 /**
@@ -48,79 +108,13 @@ export const content = surfaces({
     const entered = subject.track
       ? await unsafe(kit.enrolments.isEnrolled(user, subject.track))
       : await hasEnrolment(user, subject.competition);
-    if (!entered) return [];
-
-    const { owner, repo, url } = await repositoryFor(user);
-    // A rate limit or an outage costs the branch list, not the card. The renderer
-    // says so, which beats a panel that fails to appear.
-    const branches = await branchesFor(owner, repo).catch(() => []);
-
-    return [
-      {
-        kind: "component",
-        id: "github/repository",
-        view: REPOSITORY_CARD,
-        // Bare, because this region is already inside the competition rail's own
-        // panel. Asking for `panel` here would draw a card inside a card.
-        chrome: "bare",
-        props: { owner, repo, url, branches },
-        fallback: {
-          title: "Your repository",
-          body: `\`${owner}/${repo}\` is ready for your next push.`,
-          actions: [
-            {
-              label: "Open on GitHub",
-              href: url,
-              external: true,
-              icon: "github",
-            },
-          ],
-        },
-      },
-    ];
+    return entered ? readiness(user) : [];
   },
 
-  [surface.std.trackDetail]: async ({ user }) => {
-    if (!user) return [];
-    const { owner, repo } = await repositoryFor(user);
-
-    // Enrolment is what creates the repository, and the readiness card above this
-    // already says they have not enrolled. Two ways of saying it is one too many.
-    if (!(await repositoryExists(owner, repo))) return [];
-
-    const canPush = await hasPushAccess(owner, repo, await username(user));
-
-    return [
-      {
-        kind: "checklist",
-        id: "github/readiness",
-        title: "GitHub readiness",
-        steps: [
-          {
-            label: "Submission repository created",
-            state: "ok",
-            detail: `${owner}/${repo}`,
-          },
-          canPush
-            ? { label: "Push access active", state: "ok" as const }
-            : {
-                label: "Push access pending",
-                state: "pending" as const,
-                detail:
-                  "GitHub emailed you an invitation to this repository. " +
-                  "Until you accept it you cannot push, and the submission " +
-                  "form will list no branches.",
-                action: {
-                  label: "Accept the invitation",
-                  href: `${GITHUB_WEB}/${owner}/${repo}/invitations`,
-                  external: true,
-                  icon: "github",
-                },
-              },
-        ],
-      },
-    ];
-  },
+  // Enrolment is what creates the repository, and the readiness card above this
+  // already says they have not enrolled, so `readiness` says nothing until the
+  // repository exists.
+  [surface.std.trackDetail]: async ({ user }) => (user ? readiness(user) : []),
 
   [surface.std.enrolmentDone]: async ({ user }) => {
     if (!user) return [];

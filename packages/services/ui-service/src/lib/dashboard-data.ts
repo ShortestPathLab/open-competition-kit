@@ -26,6 +26,8 @@ import {
 import { groupBy } from "es-toolkit";
 import { requireVisibleCompetition } from "./competition-data/visibility";
 import type { JsonValue } from "./submission-fn";
+import type { SubmissionFigure } from "./surface-fn";
+import { figuresFor } from "./surface.server";
 
 const JOB_OUTPUT_NAMESPACE = `${namespace.stem}/job/output` as const;
 
@@ -47,6 +49,8 @@ export type ActivityRow = {
   status?: string;
   /** What the newest run wrote under the default output reference. */
   result: JsonValue | null;
+  /** What a package shows in place of the run's score, such as a rating. */
+  figure?: SubmissionFigure;
 };
 
 /** One entrant, and everything they have done in this competition. */
@@ -167,6 +171,14 @@ export async function readCompetitionActivity(competitionId: string): Promise<Co
   }
 
   rows.sort((a, b) => byNewest(a.submittedAt, b.submittedAt));
+
+  // Asked as an organiser, who may read every submission in the competition.
+  const figures = await figuresFor(
+    rows.map((row) => row.id),
+    undefined,
+    true,
+  );
+  for (const row of rows) row.figure = figures[row.id];
 
   const participants = new Map<string, ParticipantRow>();
 
