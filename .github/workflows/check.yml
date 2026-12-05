@@ -69,6 +69,12 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      # The Prisma client is generated, not committed. A server makes it while it
+      # sets up its database, which CI never does, so db/prisma has nothing to
+      # import until this runs.
+      - name: Generate the Prisma client
+        run: bun run db:prisma:client
+
       - name: Typecheck every package
         run: |
           bash ./tsc.sh 2>&1 | tee tsc.log
